@@ -41,8 +41,16 @@ final class DockMonitor {
         // Attach to GCD serial queue — no run loop needed (modern approach per RESEARCH.md)
         IONotificationPortSetDispatchQueue(port, ioQueue)
 
-        // Register for connect and disconnect notifications
+        // Register for connect and disconnect notifications.
+        // Order matters: if we queried first and a disconnect happened between
+        // the query and registration, we'd miss it.
         registerNotifications(port: port)
+
+        // Query initial state after notifications are registered.
+        // This runs on the main actor via Task to update isDockConnected.
+        Task { @MainActor [weak self] in
+            self?.queryInitialState()
+        }
     }
 
     deinit {
@@ -153,6 +161,45 @@ final class DockMonitor {
         Task { @MainActor [weak self] in
             self?.isDockConnected = false
             self?.logger.info("Dock disconnected (VID 0x17e9)")
+        }
+    }
+
+    /// Queries the IOKit registry to determine dock presence at launch.
+    /// IOKit notifications only deliver events AFTER registration — this query catches
+    /// devices that were already connected before the app started (AUTO-05).
+    @MainActor
+    private func queryInitialState() {
+        var iterator: io_iterator_t = IO_OBJECT_NULL
+        // Fresh matching dict — MUST NOT reuse a dict already passed to IOServiceAddMatchingNotification
+        // (which consumed its reference). Call makeMatchingDict() for the third time.
+        let queryDict = makeMatchingDict()
+
+        // IOServiceGetMatchingServices also consumes one dict reference (same rule as AddMatchingNotification)
+        let result = IOServiceGetMatchingServices(
+            kIOMainPortDefault,
+            queryDict,  // consumed
+            &iterator
+        )
+        guard result == KERN_SUCCESS else {
+            fatalError("Failed to query IOKit registry for initial dock state: \(String(format: "0x%08x", result))")
+        }
+        defer { IOObjectRelease(iterator) }
+
+        // If any device matches, the dock is currently connected
+        let firstDevice = IOIteratorNext(iterator)
+        if firstDevice != IO_OBJECT_NULL {
+            IOObjectRelease(firstDevice)
+            // Drain any additional matching devices
+            var next = IOIteratorNext(iterator)
+            while next != IO_OBJECT_NULL {
+                IOObjectRelease(next)
+                next = IOIteratorNext(iterator)
+            }
+            isDockConnected = true
+            logger.info("Initial state: dock present at launch")
+        } else {
+            isDockConnected = false
+            logger.info("Initial state: dock absent at launch")
         }
     }
 }
