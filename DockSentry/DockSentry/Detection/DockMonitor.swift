@@ -169,37 +169,60 @@ final class DockMonitor {
     /// devices that were already connected before the app started (AUTO-05).
     @MainActor
     private func queryInitialState() {
+        // Use IOServiceGetMatchingServices with IOUSBHostDevice class to find devices
+        // that match our VID, even if they're already claimed by DisplayLink
         var iterator: io_iterator_t = IO_OBJECT_NULL
-        // Fresh matching dict — MUST NOT reuse a dict already passed to IOServiceAddMatchingNotification
-        // (which consumed its reference). Call makeMatchingDict() for the third time.
-        let queryDict = makeMatchingDict()
 
-        // IOServiceGetMatchingServices also consumes one dict reference (same rule as AddMatchingNotification)
+        // Get all IOUSBHostDevice services
+        let allDict = IOServiceMatching(kIOUSBHostDeviceClassName) as! CFMutableDictionary
         let result = IOServiceGetMatchingServices(
             kIOMainPortDefault,
-            queryDict,  // consumed
+            allDict,  // consumed
             &iterator
         )
+
         guard result == KERN_SUCCESS else {
-            fatalError("Failed to query IOKit registry for initial dock state: \(String(format: "0x%08x", result))")
+            logger.error("Failed to query IOKit registry: \(String(format: "0x%08x", result))")
+            return
         }
+
         defer { IOObjectRelease(iterator) }
 
-        // If any device matches, the dock is currently connected
-        let firstDevice = IOIteratorNext(iterator)
-        if firstDevice != IO_OBJECT_NULL {
-            IOObjectRelease(firstDevice)
-            // Drain any additional matching devices
-            var next = IOIteratorNext(iterator)
-            while next != IO_OBJECT_NULL {
-                IOObjectRelease(next)
-                next = IOIteratorNext(iterator)
+        // Iterate through all USB host devices and check for our VID
+        var foundDock = false
+        var device = IOIteratorNext(iterator)
+
+        while device != IO_OBJECT_NULL {
+            // Get the vendor ID from the device properties
+            if let vendorID = getVendorID(from: device), vendorID == 0x17e9 {
+                foundDock = true
+                IOObjectRelease(device)
+                logger.info("Found dock at launch (VID 0x17e9)")
+                break
             }
-            isDockConnected = true
+            IOObjectRelease(device)
+            device = IOIteratorNext(iterator)
+        }
+
+        isDockConnected = foundDock
+
+        if foundDock {
             logger.info("Initial state: dock present at launch")
         } else {
-            isDockConnected = false
             logger.info("Initial state: dock absent at launch")
         }
+    }
+
+    /// Extracts the vendor ID from an IOKit service reference.
+    private func getVendorID(from service: io_service_t) -> UInt16? {
+        var propertiesRef: Unmanaged<CFMutableDictionary>?
+        guard IORegistryEntryCreateCFProperties(service, &propertiesRef, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+              let props = propertiesRef?.takeRetainedValue() as? [String: Any] else {
+            return nil
+        }
+        if let vid = props["idVendor"] as? UInt32 {
+            return UInt16(vid)
+        }
+        return nil
     }
 }
