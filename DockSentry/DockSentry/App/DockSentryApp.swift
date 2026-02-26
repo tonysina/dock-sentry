@@ -1,20 +1,35 @@
 import SwiftUI
+import UserNotifications
 
 @main
 struct DockSentryApp: App {
     let monitor: DockMonitor
     let lifecycleController: ProcessLifecycleController
+    let loginItemController: LoginItemController
 
     init() {
         let m = DockMonitor()
         let lc = ProcessLifecycleController()
+        let lic = LoginItemController()
         self.monitor = m
         self.lifecycleController = lc
-        // Defer start() and observation to after the run loop begins.
-        // Same pattern as Phase 1 — avoids IOKit timing hazard before SwiftUI scene setup.
+        self.loginItemController = lic
+
+        // Assign delegate BEFORE the async block — Pitfall 4 from RESEARCH.md:
+        // Setting the delegate inside the async block risks missing notification responses
+        // if a notification fires before the assignment completes.
+        UNUserNotificationCenter.current().delegate = lic
+
+        // Defer startup side-effects to after the run loop begins.
+        // Order is critical: duplicate guard first, then reconcile, then path/first-run checks,
+        // then IOKit start, then observation loop.
         DispatchQueue.main.async {
-            m.start()
-            startObserving(monitor: m, controller: lc)
+            LoginItemController.exitIfDuplicateInstance()  // 1. Kill duplicate instance first
+            lic.reconcileOnLaunch()                        // 2. Sync stored preference with actual SMAppService status
+            lic.checkInstallPath()                         // 3. One-time non-/Applications alert (if applicable)
+            lic.checkFirstRun()                            // 4. One-time welcome notification (if applicable)
+            m.start()                                      // 5. IOKit monitoring (existing)
+            startObserving(monitor: m, controller: lc)    // 6. Observation loop (existing)
         }
     }
 
@@ -23,6 +38,7 @@ struct DockSentryApp: App {
             MenuContentView()
                 .environment(monitor)
                 .environment(lifecycleController)
+                .environment(loginItemController)
         } label: {
             Image(systemName: monitor.isDockConnected
                   ? "bolt.horizontal.fill"
