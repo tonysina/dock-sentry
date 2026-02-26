@@ -1,0 +1,25 @@
+name: DockSentry
+options:
+  bundleIdPrefix: io.docksentry
+  deploymentTarget:
+    macOS: "14.0"
+  xcodeVersion: "15.0"
+settings:
+  SWIFT_VERSION: "5.9"
+  MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  DockSentry:
+    type: application
+    platform: macOS
+    sources:
+      - DockSentry
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.docksentry
+      INFOPLIST_FILE: DockSentry/Resources/Info.plist
+      CODE_SIGN_STYLE: Automatic
+      SWIFT_VERSION: "5.9"
+    dependencies:
+      - framework: IOKit.framework
+        embed: false
+      - framework: UserNotifications.framework
+        embed: false

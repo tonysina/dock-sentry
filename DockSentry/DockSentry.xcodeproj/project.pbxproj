@@ -10,6 +10,8 @@
 		4075550B73003D4B51D84168 /* ProcessLifecycleController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86CF78953EBF8AD5E857086 /* ProcessLifecycleController.swift */; };
 		572F5BEF334D25B127F7E7BE /* DockSentryApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCE4BF8C2D6CEA3B61199C14 /* DockSentryApp.swift */; };
 		77F726A3CA1B3C4BFC41F3E8 /* DockMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7FF1BFA0D242214BF3999A /* DockMonitor.swift */; };
+		7CDF4BC5563E4C47EBB40958 /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F0AD66AC2105CDC0017D284E /* UserNotifications.framework */; };
+		80BE78AEBF3E7B249331474F /* LoginItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930A97D7C3F6FF561436807B /* LoginItemController.swift */; };
 		CEA3015E81770DD85EA2412E /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3890E52C03591DA8161E2865 /* IOKit.framework */; };
 		F5BA9249CC1C14A512282DEB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8B6B6851584FB4643EAC7E7A /* Assets.xcassets */; };
 		FFAF35E320D6EA0D3DDF4616 /* MenuContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16ED1F52C86C4FF9C15F24E /* MenuContentView.swift */; };
@@ -20,9 +22,11 @@
 		3890E52C03591DA8161E2865 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = IOKit.framework; sourceTree = "<group>"; };
 		5E84ACD96B0E4BF3650F3203 /* DockSentry.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DockSentry.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		8B6B6851584FB4643EAC7E7A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		930A97D7C3F6FF561436807B /* LoginItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemController.swift; sourceTree = "<group>"; };
 		A16ED1F52C86C4FF9C15F24E /* MenuContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuContentView.swift; sourceTree = "<group>"; };
 		BCE4BF8C2D6CEA3B61199C14 /* DockSentryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockSentryApp.swift; sourceTree = "<group>"; };
 		CD7FF1BFA0D242214BF3999A /* DockMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockMonitor.swift; sourceTree = "<group>"; };
+		F0AD66AC2105CDC0017D284E /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = UserNotifications.framework; sourceTree = "<group>"; };
 		F86CF78953EBF8AD5E857086 /* ProcessLifecycleController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLifecycleController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -32,6 +36,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CEA3015E81770DD85EA2412E /* IOKit.framework in Frameworks */,
+				7CDF4BC5563E4C47EBB40958 /* UserNotifications.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -50,6 +55,7 @@
 			isa = PBXGroup;
 			children = (
 				3890E52C03591DA8161E2865 /* IOKit.framework */,
+				F0AD66AC2105CDC0017D284E /* UserNotifications.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
@@ -70,6 +76,7 @@
 				B84BA9DAB21DFC230F481FE8 /* Detection */,
 				125143C08F0F763FECD43766 /* Lifecycle */,
 				8BCCBF98EE4E509964887B5E /* Resources */,
+				BBE90AA521EBA9040AB6085A /* System */,
 				BEB5587B189E34571B25E0D4 /* UI */,
 			);
 			path = DockSentry;
@@ -97,6 +104,14 @@
 				5E84ACD96B0E4BF3650F3203 /* DockSentry.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		BBE90AA521EBA9040AB6085A /* System */ = {
+			isa = PBXGroup;
+			children = (
+				930A97D7C3F6FF561436807B /* LoginItemController.swift */,
+			);
+			path = System;
 			sourceTree = "<group>";
 		};
 		BEB5587B189E34571B25E0D4 /* UI */ = {
@@ -189,6 +204,7 @@
 			files = (
 				77F726A3CA1B3C4BFC41F3E8 /* DockMonitor.swift in Sources */,
 				572F5BEF334D25B127F7E7BE /* DockSentryApp.swift in Sources */,
+				80BE78AEBF3E7B249331474F /* LoginItemController.swift in Sources */,
 				FFAF35E320D6EA0D3DDF4616 /* MenuContentView.swift in Sources */,
 				4075550B73003D4B51D84168 /* ProcessLifecycleController.swift in Sources */,
 			);
