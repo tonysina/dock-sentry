@@ -21,6 +21,8 @@ struct DockSentryApp: App {
     var body: some Scene {
         MenuBarExtra {
             MenuContentView()
+                .environment(monitor)
+                .environment(lifecycleController)
         } label: {
             Image(systemName: monitor.isDockConnected
                   ? "bolt.horizontal.fill"
@@ -29,8 +31,6 @@ struct DockSentryApp: App {
                 .accessibilityLabel(monitor.isDockConnected ? "Dock connected" : "Dock absent")
         }
         .menuBarExtraStyle(.menu)
-        .environment(monitor)
-        .environment(lifecycleController)
     }
 }
 
