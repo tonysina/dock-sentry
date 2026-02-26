@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4075550B73003D4B51D84168 /* ProcessLifecycleController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86CF78953EBF8AD5E857086 /* ProcessLifecycleController.swift */; };
 		572F5BEF334D25B127F7E7BE /* DockSentryApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCE4BF8C2D6CEA3B61199C14 /* DockSentryApp.swift */; };
 		77F726A3CA1B3C4BFC41F3E8 /* DockMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7FF1BFA0D242214BF3999A /* DockMonitor.swift */; };
 		CEA3015E81770DD85EA2412E /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3890E52C03591DA8161E2865 /* IOKit.framework */; };
@@ -20,6 +21,7 @@
 		8B6B6851584FB4643EAC7E7A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		BCE4BF8C2D6CEA3B61199C14 /* DockSentryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockSentryApp.swift; sourceTree = "<group>"; };
 		CD7FF1BFA0D242214BF3999A /* DockMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockMonitor.swift; sourceTree = "<group>"; };
+		F86CF78953EBF8AD5E857086 /* ProcessLifecycleController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLifecycleController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -34,6 +36,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		125143C08F0F763FECD43766 /* Lifecycle */ = {
+			isa = PBXGroup;
+			children = (
+				F86CF78953EBF8AD5E857086 /* ProcessLifecycleController.swift */,
+			);
+			path = Lifecycle;
+			sourceTree = "<group>";
+		};
 		1E0B4A9DF7A601DEFA59921A /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
@@ -56,6 +66,7 @@
 			children = (
 				A0522D96EC335C17B4AAFFF9 /* App */,
 				B84BA9DAB21DFC230F481FE8 /* Detection */,
+				125143C08F0F763FECD43766 /* Lifecycle */,
 				8BCCBF98EE4E509964887B5E /* Resources */,
 			);
 			path = DockSentry;
@@ -167,6 +178,7 @@
 			files = (
 				77F726A3CA1B3C4BFC41F3E8 /* DockMonitor.swift in Sources */,
 				572F5BEF334D25B127F7E7BE /* DockSentryApp.swift in Sources */,
+				4075550B73003D4B51D84168 /* ProcessLifecycleController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
