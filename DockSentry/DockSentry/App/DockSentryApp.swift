@@ -19,10 +19,16 @@ struct DockSentryApp: App {
     }
 
     var body: some Scene {
-        MenuBarExtra("DockSentry", systemImage: "externaldrive.connected.to.line.below") {
-            Text("DockSentry")
-                .padding()
+        MenuBarExtra {
+            MenuContentView()
+        } label: {
+            Image(systemName: monitor.isDockConnected
+                  ? "bolt.horizontal.fill"
+                  : "bolt.horizontal")
+                .renderingMode(.template)
+                .accessibilityLabel(monitor.isDockConnected ? "Dock connected" : "Dock absent")
         }
+        .menuBarExtraStyle(.menu)
         .environment(monitor)
         .environment(lifecycleController)
     }
