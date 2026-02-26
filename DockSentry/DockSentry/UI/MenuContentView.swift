@@ -3,12 +3,14 @@ import SwiftUI
 
 /// Full menu body for the DockSentry menu bar extra.
 ///
-/// Reads DockMonitor (isDockConnected) and ProcessLifecycleController
-/// (isDisplayLinkRunning, isAutomationPaused) from the SwiftUI environment,
-/// both injected by DockSentryApp.
+/// Reads DockMonitor (isDockConnected), ProcessLifecycleController
+/// (isDisplayLinkRunning, isAutomationPaused), and LoginItemController
+/// (isLoginItemEnabled, isInstalledBuild) from the SwiftUI environment,
+/// all injected by DockSentryApp.
 struct MenuContentView: View {
     @Environment(DockMonitor.self) private var monitor
     @Environment(ProcessLifecycleController.self) private var lifecycle
+    @Environment(LoginItemController.self) private var loginItem
 
     var body: some View {
         // @Bindable required for Toggle binding — @Environment gives a reference but
@@ -16,6 +18,7 @@ struct MenuContentView: View {
         // Must be declared inside body (not as a stored property) because lifecycle is
         // not available until body is evaluated. (Pitfall 1 from RESEARCH.md)
         @Bindable var lifecycle = lifecycle
+        @Bindable var loginItem = loginItem
 
         // 1. Status line — non-clickable. Text in .menu style MenuBarExtra is
         //    non-interactive by default; no special modifier needed.
@@ -51,7 +54,22 @@ struct MenuContentView: View {
         // 7. Separator
         Divider()
 
-        // 8. Quit DockSentry
+        // 8. Launch at Login toggle — hidden in dev builds (any build not in /Applications).
+        //    CONTEXT.md locked decision: toggle hidden (not disabled) in non-installed builds.
+        //    Uses manual Binding because isLoginItemEnabled is a computed property —
+        //    SwiftUI cannot auto-generate a Binding for computed properties.
+        //    The set closure calls setLoginItem(enabled:) which handles SMAppService + UserDefaults.
+        if loginItem.isInstalledBuild {
+            Toggle("Launch at Login", isOn: Binding(
+                get: { loginItem.isLoginItemEnabled },
+                set: { loginItem.setLoginItem(enabled: $0) }
+            ))
+        }
+
+        // 9. Separator
+        Divider()
+
+        // 10. Quit DockSentry
         Button("Quit DockSentry") {
             NSApp.terminate(nil)
         }
