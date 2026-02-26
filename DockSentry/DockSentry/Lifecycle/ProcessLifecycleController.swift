@@ -13,6 +13,7 @@ final class ProcessLifecycleController {
     // MARK: - Observed State (for Phase 3 UI consumption)
 
     var isDisplayLinkRunning: Bool = false
+    var isAutomationPaused: Bool = false
 
     // MARK: - Constants
 
@@ -45,6 +46,11 @@ final class ProcessLifecycleController {
             return
         }
 
+        guard !isAutomationPaused else {
+            logger.info("Dock connected — automation paused, relaunch suppressed")
+            return
+        }
+
         // True reconnect: cancel any pending relaunch, schedule a fresh one.
         pendingRelaunchTask?.cancel()
         pendingRelaunchTask = Task {
@@ -73,11 +79,32 @@ final class ProcessLifecycleController {
             return
         }
 
+        guard !isAutomationPaused else {
+            logger.info("Dock disconnected — automation paused, terminate suppressed")
+            return
+        }
+
         // True disconnect: cancel any pending relaunch and quit DisplayLink immediately.
         pendingRelaunchTask?.cancel()
         pendingRelaunchTask = nil
         terminateDisplayLink()
         logger.info("Dock disconnected — DisplayLink Manager quit initiated")
+    }
+
+    /// Manually quits DisplayLink Manager at user request. Cancels any pending relaunch.
+    /// Does not check isAutomationPaused — manual controls are always available (CONTEXT.md).
+    func manualQuit() {
+        pendingRelaunchTask?.cancel()
+        pendingRelaunchTask = nil
+        terminateDisplayLink()
+        logger.info("Manual quit: DisplayLink Manager terminated by user")
+    }
+
+    /// Manually launches DisplayLink Manager at user request. No 2-second delay.
+    /// Does not check isAutomationPaused — manual controls are always available (CONTEXT.md).
+    func manualLaunch() async {
+        await launchDisplayLink()
+        logger.info("Manual launch: DisplayLink Manager launched by user")
     }
 
     // MARK: - Private Implementation
