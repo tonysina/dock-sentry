@@ -136,10 +136,9 @@ final class ProcessLifecycleController {
 
     /// Boots out the DisplayLink XPC service via launchctl.
     ///
-    /// This method is NOT called yet. It exists as a contingency in case empirical verification
-    /// (Plan 02 human-verify checkpoint) reveals that the XpcService survives after UserAgent
-    /// termination. If launchctlBootout() is needed, call it from terminateDisplayLink() after
-    /// app.terminate() returns.
+    /// Called unconditionally from terminateDisplayLink() after app.terminate().
+    /// Empirically verified (Phase 2 hardware testing): XpcService does not auto-clean
+    /// when UserAgent exits — explicit bootout is required every time.
     private func launchctlBootout() {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/bin/launchctl")
