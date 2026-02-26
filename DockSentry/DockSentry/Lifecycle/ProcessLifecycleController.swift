@@ -94,6 +94,9 @@ final class ProcessLifecycleController {
             logger.info("Sent terminate() to DisplayLinkUserAgent (pid=\(app.processIdentifier)) — result: \(result)")
         }
         isDisplayLinkRunning = false
+        // XpcService has keepalive — does not auto-clean when UserAgent exits.
+        // Empirically verified in Plan 02 testing: XpcService survives UserAgent termination.
+        launchctlBootout()
     }
 
     private func launchDisplayLink() async {
