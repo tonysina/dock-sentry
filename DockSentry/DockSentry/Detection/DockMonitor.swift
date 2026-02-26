@@ -60,34 +60,21 @@ final class DockMonitor {
         if let port = notificationPort { IONotificationPortDestroy(port) }
     }
 
-    // MARK: - IOKit Matching Dictionaries
-
-    /// Returns a fresh IOServiceMatching dict for kIOUSBHostDeviceClassName + VID 0x17e9.
-    /// MUST be called separately for each IOServiceAddMatchingNotification call —
-    /// the API consumes one reference per call (Pitfall 2).
-    private func makeMatchingDict() -> CFMutableDictionary {
-        // kIOUSBHostDeviceClassName = "IOUSBHostDevice" — current class (NOT legacy "IOUSBDevice")
-        let dict = IOServiceMatching(kIOUSBHostDeviceClassName) as! CFMutableDictionary
-        // kUSBVendorID = "idVendor" (alias for kUSBHostMatchingPropertyVendorID) — SDK confirmed
-        let vid: CFNumber = 0x17e9 as CFNumber
-        CFDictionarySetValue(
-            dict,
-            Unmanaged.passRetained(kUSBVendorID as CFString).toOpaque(),
-            Unmanaged.passRetained(vid).toOpaque()
-        )
-        return dict
-    }
-
     // MARK: - Notification Registration
 
     private func registerNotifications(port: IONotificationPortRef) {
         let selfPtr = Unmanaged.passUnretained(self).toOpaque()
-        // passUnretained is safe: DockMonitor is @State in App struct — outlives all IOKit registrations
+        // passUnretained is safe: DockMonitor is held by App struct — outlives all IOKit registrations
+
+        // Broad match on IOUSBHostDevice class — NO VID filter here.
+        // IOServiceMatching with VID filter silently fails for devices already claimed by the
+        // DisplayLink driver (same limitation as queryInitialState). VID check happens inside
+        // handleConnect via getVendorID(). Two separate dict calls — API consumes one ref per call (Pitfall 2).
 
         // --- Connect (arrival) ---
-        // Fresh dict — kIOFirstMatchNotification fires once per IOService instance on first match
+        // kIOFirstMatchNotification fires once per IOService instance on first match
         // (not kIOMatchedNotification which fires per driver attach — avoids spurious duplicates)
-        let connectDict = makeMatchingDict()
+        let connectDict = IOServiceMatching(kIOUSBHostDeviceClassName) as! CFMutableDictionary
         let connectResult = IOServiceAddMatchingNotification(
             port,
             kIOFirstMatchNotification,
@@ -108,8 +95,8 @@ final class DockMonitor {
         drainIterator(connectIterator)
 
         // --- Disconnect (removal) ---
-        // Fresh dict — MUST be a separate call to makeMatchingDict(), NOT the same pointer (Pitfall 2)
-        let disconnectDict = makeMatchingDict()
+        // Fresh dict — separate call, API consumes one ref (Pitfall 2)
+        let disconnectDict = IOServiceMatching(kIOUSBHostDeviceClassName) as! CFMutableDictionary
         let disconnectResult = IOServiceAddMatchingNotification(
             port,
             kIOTerminatedNotification,
@@ -145,8 +132,18 @@ final class DockMonitor {
     // MARK: - Callbacks (fire on ioQueue — must hop to @MainActor before mutating state)
 
     private func handleConnect(iterator: io_iterator_t) {
-        // Still on ioQueue here — drain to re-arm for next event (Pitfall 1)
-        drainIterator(iterator)
+        // Still on ioQueue — check each arriving device for our VID, drain to re-arm (Pitfall 1).
+        // VID filter in matching dict fails for DisplayLink-claimed devices, so we filter here.
+        var foundDock = false
+        var device = IOIteratorNext(iterator)
+        while device != IO_OBJECT_NULL {
+            if let vid = getVendorID(from: device), vid == 0x17e9 {
+                foundDock = true
+            }
+            IOObjectRelease(device)
+            device = IOIteratorNext(iterator)
+        }
+        guard foundDock else { return }
 
         // Hop to @MainActor before mutating @Observable state (Pitfall 4)
         Task { @MainActor [weak self] in
@@ -156,11 +153,12 @@ final class DockMonitor {
     }
 
     private func handleDisconnect(iterator: io_iterator_t) {
+        // Drain terminated entries — properties on terminated devices are unreliable,
+        // so re-query current registry state to determine if our dock is still present.
         drainIterator(iterator)
 
         Task { @MainActor [weak self] in
-            self?.isDockConnected = false
-            self?.logger.info("Dock disconnected (VID 0x17e9)")
+            self?.queryInitialState()
         }
     }
 
