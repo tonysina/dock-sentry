@@ -1,0 +1,26 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+*.dmg
+
+# Xcode
+build/
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/
+*.xcworkspace/contents.xcworkspacedata
+*.xcbkptlist
+*.xcresult
+DerivedData/
+*.ipa
+*.dSYM.zip
+*.dSYM
+
+# Swift
+.swiftpm/
+.build/
+Packages/
+Package.resolved
+
+# GSD planning artifacts (keep .planning/ tracked for project context)
+.planning/**/.DS_Store
