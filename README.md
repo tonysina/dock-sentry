@@ -1,0 +1,81 @@
+# DockSentry
+
+A macOS menu bar utility that starts and stops **DisplayLink Manager** automatically
+based on whether a specific USB dock is physically connected — so DisplayLink Manager
+doesn't need to run at login all the time, only when the dock it exists to serve is
+actually plugged in.
+
+## Why this exists
+
+DisplayLink Manager has no built-in way to run only when its dock is attached — it's
+an all-or-nothing login item. DockSentry watches for the dock's USB vendor ID
+(`0x17e9`) at the kernel level and launches/quits DisplayLink Manager in response,
+so only one of the two needs to be a permanent login item.
+
+## What it does
+
+- Lives in the menu bar (no Dock icon, no windows — `LSUIElement`).
+- Shows a bolt icon that fills in when the dock is connected, and a status line
+  ("Dock connected • DL running" / "Dock absent • DL stopped").
+- **Dock connects** → waits 2 seconds (debounce, in case of a rapid unplug/replug),
+  then launches `/Applications/DisplayLink Manager.app`.
+- **Dock disconnects** → immediately quits DisplayLink Manager's `UserAgent` process
+  and forces out its background `XpcService` via `launchctl bootout` (DisplayLink's
+  XPC service doesn't clean itself up when the UserAgent quits).
+- Manual controls in the menu (Launch/Quit DisplayLink Manager) always work,
+  regardless of automation state.
+- "Pause Automation" toggle: suspends the automatic launch/quit behavior without
+  quitting DockSentry itself. Resets to off on every relaunch (not persisted).
+- "Launch at Login" toggle: registers DockSentry itself as a login item via
+  `SMAppService` (only shown once installed in `/Applications` or `~/Applications`).
+- One-time welcome notification and a one-time "move me to /Applications" alert
+  on first run from a non-standard location.
+
+## How it detects the dock
+
+DockSentry never polls. Detection is entirely event-driven, using IOKit's
+notification system (`IOServiceAddMatchingNotification`) registered on a dedicated
+serial dispatch queue (`io.docksentry.usb`):
+
+- `kIOFirstMatchNotification` fires when a new USB device that could be the dock
+  appears in the registry.
+- `kIOTerminatedNotification` fires when one goes away.
+- Because the dock's vendor ID can't be used as a matching filter for interfaces
+  already claimed by the DisplayLink driver, DockSentry matches broadly on
+  `IOUSBHostDevice` and checks the vendor ID (`0x17e9`) itself inside the callback.
+- A single physical dock can expose more than one USB interface, each producing its
+  own connect/terminate event. DockSentry tracks the IOKit registry ID of every
+  matching interface it has seen (`connectedDockRegistryIDs`) and only reports the
+  dock as "gone" once every tracked interface has been removed — so unplugging one
+  cable of a multi-interface dock doesn't cause a false disconnect while another
+  interface is still attached.
+- On launch, it queries the current IOKit registry once to catch a dock that was
+  already connected before DockSentry started, then relies purely on the
+  notifications above from then on.
+
+This means CPU/battery cost is effectively zero at idle — DockSentry only does work
+when a matching USB device actually connects or disconnects, and (as of this change)
+that work is a fixed handful of registry lookups per event rather than a full rescan
+of every USB device on the system.
+
+## Project structure
+
+```
+DockSentry/DockSentry/
+  App/DockSentryApp.swift              Entry point, wires everything together
+  Detection/DockMonitor.swift          IOKit dock presence detection
+  Lifecycle/ProcessLifecycleController.swift   Launches/quits DisplayLink Manager
+  System/LoginItemController.swift     SMAppService login item + first-run UX
+  UI/MenuContentView.swift             Menu bar dropdown contents
+```
+
+## Building
+
+Requires Xcode (not just Command Line Tools) and macOS 14+.
+
+```
+open DockSentry/DockSentry.xcodeproj
+```
+
+Build and run, or Product > Archive to produce a release build for installation
+into `/Applications`.
