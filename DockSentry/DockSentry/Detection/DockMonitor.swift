@@ -19,6 +19,14 @@ final class DockMonitor {
     // Serial queue for IOKit callback delivery — in-order, no thread management
     private let ioQueue = DispatchQueue(label: "io.docksentry.usb", qos: .utility)
 
+    // Registry entry IDs of currently-connected dock interfaces (VID 0x17e9).
+    // A single physical dock can expose multiple USB interfaces, each producing its own
+    // connect/terminate notification. Tracking IDs here lets handleDisconnect recognize
+    // "our" device directly from the terminated iterator, instead of re-scanning the
+    // entire IOKit USB registry on every disconnect (which queryInitialState did previously).
+    // Mutated only from ioQueue, except for the one-time seed in queryInitialState (see below).
+    private var connectedDockRegistryIDs: Set<UInt64> = []
+
     // Structured logging: subsystem io.docksentry, category "usb" — LOCKED USER DECISION
     private let logger = Logger(subsystem: "io.docksentry", category: "usb")
 
@@ -139,6 +147,10 @@ final class DockMonitor {
         while device != IO_OBJECT_NULL {
             if let vid = getVendorID(from: device), vid == 0x17e9 {
                 foundDock = true
+                var entryID: UInt64 = 0
+                if IORegistryEntryGetRegistryEntryID(device, &entryID) == KERN_SUCCESS {
+                    connectedDockRegistryIDs.insert(entryID)
+                }
             }
             IOObjectRelease(device)
             device = IOIteratorNext(iterator)
@@ -153,12 +165,28 @@ final class DockMonitor {
     }
 
     private func handleDisconnect(iterator: io_iterator_t) {
-        // Drain terminated entries — properties on terminated devices are unreliable,
-        // so re-query current registry state to determine if our dock is still present.
-        drainIterator(iterator)
+        // Still on ioQueue — match each terminated device against our tracked registry IDs.
+        // IORegistryEntryGetRegistryEntryID works on terminating entries (unlike the full
+        // property dictionary, which is unreliable here per the original design note), so this
+        // avoids re-scanning the entire IOKit USB registry on every disconnect.
+        var device = IOIteratorNext(iterator)
+        while device != IO_OBJECT_NULL {
+            var entryID: UInt64 = 0
+            if IORegistryEntryGetRegistryEntryID(device, &entryID) == KERN_SUCCESS {
+                connectedDockRegistryIDs.remove(entryID)
+            }
+            IOObjectRelease(device)
+            device = IOIteratorNext(iterator)
+        }
 
+        let stillConnected = !connectedDockRegistryIDs.isEmpty
         Task { @MainActor [weak self] in
-            self?.queryInitialState()
+            self?.isDockConnected = stillConnected
+            if stillConnected {
+                self?.logger.info("Dock interface disconnected — other interface(s) still present")
+            } else {
+                self?.logger.info("Dock disconnected")
+            }
         }
     }
 
@@ -186,20 +214,31 @@ final class DockMonitor {
 
         defer { IOObjectRelease(iterator) }
 
-        // Iterate through all USB host devices and check for our VID
-        var foundDock = false
+        // Iterate through all USB host devices, collecting registry IDs of every matching
+        // interface (a dock can expose more than one) so later handleDisconnect calls can
+        // recognize them without a full registry re-scan.
+        var foundIDs: [UInt64] = []
         var device = IOIteratorNext(iterator)
 
         while device != IO_OBJECT_NULL {
             // Get the vendor ID from the device properties
             if let vendorID = getVendorID(from: device), vendorID == 0x17e9 {
-                foundDock = true
-                IOObjectRelease(device)
+                var entryID: UInt64 = 0
+                if IORegistryEntryGetRegistryEntryID(device, &entryID) == KERN_SUCCESS {
+                    foundIDs.append(entryID)
+                }
                 logger.info("Found dock at launch (VID 0x17e9)")
-                break
             }
             IOObjectRelease(device)
             device = IOIteratorNext(iterator)
+        }
+
+        let foundDock = !foundIDs.isEmpty
+        // connectedDockRegistryIDs is otherwise only touched from ioQueue. Notifications are
+        // already registered by the time this runs (see start()), so a disconnect callback
+        // could race with this seed — ioQueue.sync serializes the mutation against that.
+        ioQueue.sync {
+            connectedDockRegistryIDs.formUnion(foundIDs)
         }
 
         isDockConnected = foundDock
