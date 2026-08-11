@@ -54,9 +54,9 @@ serial dispatch queue (`io.docksentry.usb`):
   notifications above from then on.
 
 This means CPU/battery cost is effectively zero at idle — DockSentry only does work
-when a matching USB device actually connects or disconnects, and (as of this change)
-that work is a fixed handful of registry lookups per event rather than a full rescan
-of every USB device on the system.
+when a matching USB device actually connects or disconnects, and that work is a fixed
+handful of registry lookups per event rather than a full rescan of every USB device
+on the system.
 
 ## Project structure
 
