@@ -69,6 +69,33 @@ DockSentry/DockSentry/
   UI/MenuContentView.swift             Menu bar dropdown contents
 ```
 
+## Installing
+
+Release builds are attached to each GitHub release as a zip. The repository is
+private, so download it with the `gh` CLI rather than a browser:
+
+```
+gh release download v1.0 --repo OWNER/dock-sentry
+chmod +x install.sh
+./install.sh
+```
+
+`install.sh` clears the quarantine flag, quits any running copy, replaces
+`/Applications/DockSentry.app`, and launches the new one.
+
+### Why the quarantine step is needed
+
+DockSentry is signed ad-hoc ("Sign to Run Locally") rather than with an Apple
+Developer ID, since this project has no paid developer account. macOS quarantines
+anything downloaded without a Developer ID signature, and as of macOS 15 the old
+right-click > Open trick no longer bypasses it — that now requires a trip through
+System Settings > Privacy & Security. `install.sh` does the equivalent from the
+command line, which is only appropriate because you built the thing you are
+installing.
+
+One consequence: an ad-hoc signature changes on every build, so macOS may ask you
+to re-approve **Launch at Login** after an upgrade.
+
 ## Building
 
 Requires Xcode (not just Command Line Tools) and macOS 14+.
@@ -77,5 +104,12 @@ Requires Xcode (not just Command Line Tools) and macOS 14+.
 open DockSentry/DockSentry.xcodeproj
 ```
 
-Build and run, or Product > Archive to produce a release build for installation
-into `/Applications`.
+Build and run from Xcode, or produce a release zip with:
+
+```
+scripts/build-release.sh
+```
+
+That writes `build/release/DockSentry-v<version>.zip` and prints its SHA-256. The
+version comes from `CFBundleShortVersionString` in `Info.plist`, so bump it there
+before tagging a new release.
