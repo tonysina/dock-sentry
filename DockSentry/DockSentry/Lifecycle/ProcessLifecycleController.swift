@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import Observation
 import OSLog
 
@@ -119,14 +120,20 @@ final class ProcessLifecycleController {
 
     /// Terminates DisplayLinkUserAgent and verifies it actually exited before reporting
     /// isDisplayLinkRunning as false — app.terminate() only confirms the request was sent,
-    /// not that the process quit. Escalates to forceTerminate() if it's still around after
-    /// a short grace period, and leaves isDisplayLinkRunning + statusWarning reflecting
-    /// reality (not the optimistic assumption) if even that doesn't work.
+    /// not that the process quit. Escalates in three stages, re-checking after each:
+    /// terminate() -> forceTerminate() -> kill(pid, SIGKILL). The last stage matters because
+    /// forceTerminate() is weaker than SIGKILL and does not reliably reap a suspended process.
+    /// If even SIGKILL leaves it running, isDisplayLinkRunning + statusWarning are left
+    /// reflecting reality rather than the optimistic assumption.
     private func terminateDisplayLink() async {
         var apps = NSRunningApplication.runningApplications(withBundleIdentifier: displayLinkBundleID)
         guard !apps.isEmpty else {
             logger.info("DisplayLink Manager already stopped — no-op")
             isDisplayLinkRunning = false
+            // The desired end state (stopped) holds, so any prior warning is stale. Without
+            // this the menu can show "DL stopped" alongside a leftover "would not quit"
+            // warning after the process goes away by some other means.
+            statusWarning = nil
             return
         }
         for app in apps {
@@ -141,6 +148,22 @@ final class ProcessLifecycleController {
             logger.error("DisplayLinkUserAgent still running 500ms after terminate() — forcing")
             for app in apps {
                 _ = app.forceTerminate()
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+            apps = NSRunningApplication.runningApplications(withBundleIdentifier: displayLinkBundleID)
+        }
+
+        // forceTerminate() is not SIGKILL. Verified against a suspended (SIGSTOPped)
+        // UserAgent: it survived forceTerminate() but died immediately to kill(2). Escalate
+        // so a wedged process is actually removed rather than merely reported to the user.
+        if !apps.isEmpty {
+            logger.error("DisplayLinkUserAgent survived forceTerminate() — escalating to SIGKILL")
+            for app in apps {
+                let pid = app.processIdentifier
+                guard pid > 0 else { continue }
+                if kill(pid, SIGKILL) != 0 {
+                    logger.error("kill(\(pid), SIGKILL) failed — errno \(errno)")
+                }
             }
             try? await Task.sleep(for: .milliseconds(500))
             apps = NSRunningApplication.runningApplications(withBundleIdentifier: displayLinkBundleID)

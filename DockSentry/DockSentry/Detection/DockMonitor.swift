@@ -233,15 +233,27 @@ final class DockMonitor {
         // IORegistryEntryGetRegistryEntryID works on terminating entries (unlike the full
         // property dictionary, which is unreliable here per the original design note), so this
         // avoids re-scanning the entire IOKit USB registry on every disconnect.
+        // The terminate notification is registered on IOUSBHostDevice broadly, so it fires for
+        // EVERY USB device going away, not just the dock's. Vendor ID can't be re-checked here
+        // (properties are unreliable on a terminating entry), so a non-dock termination simply
+        // misses the tracked set. Track whether anything we actually own was removed, so we
+        // neither log about "dock interfaces" for unrelated devices nor re-evaluate state
+        // when nothing relevant changed.
+        var removedTrackedInterface = false
         var device = IOIteratorNext(iterator)
         while device != IO_OBJECT_NULL {
             var entryID: UInt64 = 0
-            if IORegistryEntryGetRegistryEntryID(device, &entryID) == KERN_SUCCESS {
-                connectedDockRegistryIDs.remove(entryID)
+            if IORegistryEntryGetRegistryEntryID(device, &entryID) == KERN_SUCCESS,
+               connectedDockRegistryIDs.remove(entryID) != nil {
+                removedTrackedInterface = true
             }
             IOObjectRelease(device)
             device = IOIteratorNext(iterator)
         }
+
+        // Nothing of ours went away — some other USB device terminated. The set is unchanged,
+        // so the transition check below could only ever be a no-op.
+        guard removedTrackedInterface else { return }
 
         let stillConnected = !connectedDockRegistryIDs.isEmpty
         Task { @MainActor [weak self] in
