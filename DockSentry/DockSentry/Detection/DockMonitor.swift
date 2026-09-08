@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import IOKit
 import IOKit.usb
@@ -38,6 +39,11 @@ final class DockMonitor {
     // Structured logging: subsystem io.docksentry, category "usb" — LOCKED USER DECISION
     private let logger = Logger(subsystem: "io.docksentry", category: "usb")
 
+    // MARK: - Registration Retry
+
+    private let maxRegistrationAttempts = 3
+    private let registrationRetryDelay: Duration = .seconds(2)
+
     // MARK: - Lifecycle
 
     init() {
@@ -46,27 +52,34 @@ final class DockMonitor {
     }
 
     /// Call from .task on MenuBarExtra after app is fully launched.
+    ///
+    /// IOKit registration can fail transiently (e.g. a busy IOKit master port). Retries
+    /// attemptRegistration() up to maxRegistrationAttempts times with a fixed delay between
+    /// attempts before giving up — a dock-watcher that silently can't watch the dock is worse
+    /// than one that tells the user and quits, so exhausting retries alerts and terminates
+    /// rather than fatalError-crashing or limping along with detection permanently dead.
     func start() {
-        // Create the IOKit notification port
-        guard let port = IONotificationPortCreate(kIOMainPortDefault) else {
-            // kIOMainPortDefault — use this, NOT kIOMasterPortDefault (deprecated macOS 12.0)
-            fatalError("Failed to create IONotificationPort: \(String(format: "0x%08x", kIOReturnError))")
+        Task { [weak self] in
+            await self?.startWithRetry()
         }
-        notificationPort = port
+    }
 
-        // Attach to GCD serial queue — no run loop needed (modern approach per RESEARCH.md)
-        IONotificationPortSetDispatchQueue(port, ioQueue)
-
-        // Register for connect and disconnect notifications.
-        // Order matters: if we queried first and a disconnect happened between
-        // the query and registration, we'd miss it.
-        registerNotifications(port: port)
-
-        // Query initial state after notifications are registered.
-        // This runs on the main actor via Task to update isDockConnected.
-        Task { @MainActor [weak self] in
-            self?.queryInitialState()
+    private func startWithRetry() async {
+        for attempt in 1...maxRegistrationAttempts {
+            if attemptRegistration() {
+                // Query initial state after notifications are registered. Order matters:
+                // if we queried first and a disconnect happened between the query and
+                // registration, we'd miss it.
+                await queryInitialState()
+                return
+            }
+            logger.error("IOKit registration attempt \(attempt)/\(self.maxRegistrationAttempts) failed")
+            if attempt < maxRegistrationAttempts {
+                try? await Task.sleep(for: registrationRetryDelay)
+            }
         }
+        logger.error("IOKit registration failed after \(self.maxRegistrationAttempts) attempts — quitting")
+        await presentRegistrationFailureAlertAndQuit()
     }
 
     deinit {
@@ -78,7 +91,19 @@ final class DockMonitor {
 
     // MARK: - Notification Registration
 
-    private func registerNotifications(port: IONotificationPortRef) {
+    /// Creates the notification port and registers both connect/disconnect matches.
+    /// Returns false (after cleaning up any partial state) instead of crashing, so start()
+    /// can retry. On success, notificationPort/connectIterator/disconnectIterator are set.
+    private func attemptRegistration() -> Bool {
+        // kIOMainPortDefault — use this, NOT kIOMasterPortDefault (deprecated macOS 12.0)
+        guard let port = IONotificationPortCreate(kIOMainPortDefault) else {
+            logger.error("Failed to create IONotificationPort")
+            return false
+        }
+
+        // Attach to GCD serial queue — no run loop needed (modern approach per RESEARCH.md)
+        IONotificationPortSetDispatchQueue(port, ioQueue)
+
         let selfPtr = Unmanaged.passUnretained(self).toOpaque()
         // passUnretained is safe: DockMonitor is held by App struct — outlives all IOKit registrations
 
@@ -90,6 +115,7 @@ final class DockMonitor {
         // --- Connect (arrival) ---
         // kIOFirstMatchNotification fires once per IOService instance on first match
         // (not kIOMatchedNotification which fires per driver attach — avoids spurious duplicates)
+        var newConnectIterator: io_iterator_t = IO_OBJECT_NULL
         let connectDict = IOServiceMatching(kIOUSBHostDeviceClassName) as! CFMutableDictionary
         let connectResult = IOServiceAddMatchingNotification(
             port,
@@ -101,17 +127,20 @@ final class DockMonitor {
                 monitor.handleConnect(iterator: iterator)
             },
             selfPtr,
-            &connectIterator
+            &newConnectIterator
         )
         guard connectResult == KERN_SUCCESS else {
-            fatalError("Failed to register IOKit connect notification: \(String(format: "0x%08x", connectResult))")
+            logger.error("Failed to register IOKit connect notification: \(String(format: "0x%08x", connectResult))")
+            IONotificationPortDestroy(port)
+            return false
         }
         // ARM THE NOTIFICATION PORT — must drain immediately after registration (Pitfall 1)
         // Without this drain, zero callbacks will ever fire
-        drainIterator(connectIterator)
+        drainIterator(newConnectIterator)
 
         // --- Disconnect (removal) ---
         // Fresh dict — separate call, API consumes one ref (Pitfall 2)
+        var newDisconnectIterator: io_iterator_t = IO_OBJECT_NULL
         let disconnectDict = IOServiceMatching(kIOUSBHostDeviceClassName) as! CFMutableDictionary
         let disconnectResult = IOServiceAddMatchingNotification(
             port,
@@ -123,13 +152,36 @@ final class DockMonitor {
                 monitor.handleDisconnect(iterator: iterator)
             },
             selfPtr,
-            &disconnectIterator
+            &newDisconnectIterator
         )
         guard disconnectResult == KERN_SUCCESS else {
-            fatalError("Failed to register IOKit disconnect notification: \(String(format: "0x%08x", disconnectResult))")
+            logger.error("Failed to register IOKit disconnect notification: \(String(format: "0x%08x", disconnectResult))")
+            IOObjectRelease(newConnectIterator)
+            IONotificationPortDestroy(port)
+            return false
         }
         // ARM THE NOTIFICATION PORT — drain immediately (Pitfall 1)
-        drainIterator(disconnectIterator)
+        drainIterator(newDisconnectIterator)
+
+        notificationPort = port
+        connectIterator = newConnectIterator
+        disconnectIterator = newDisconnectIterator
+        return true
+    }
+
+    /// Shown once retries are exhausted — DockSentry can't do its one job without this, so
+    /// it tells the user why and quits rather than running uselessly with detection dead.
+    @MainActor
+    private func presentRegistrationFailureAlertAndQuit() {
+        let alert = NSAlert()
+        alert.messageText = "DockSentry can't monitor USB devices"
+        alert.informativeText = "DockSentry couldn't register with macOS's device-notification "
+            + "system after \(maxRegistrationAttempts) attempts, so it can't detect the dock "
+            + "connecting or disconnecting. Quitting."
+        alert.alertStyle = .critical
+        alert.addButton(withTitle: "Quit")
+        alert.runModal()
+        NSApp.terminate(nil)
     }
 
     // MARK: - Iterator Drain Helper
