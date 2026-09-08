@@ -1,6 +1,6 @@
 import SwiftUI
 import ServiceManagement
-import UserNotifications
+@preconcurrency import UserNotifications
 import AppKit
 import CoreServices
 import OSLog
@@ -98,7 +98,12 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
             $0.bundleIdentifier == bundleID && $0 != NSRunningApplication.current
         }
         if !others.isEmpty {
-            NSApp.terminate(nil)
+            // Callers guarantee main-thread execution (DockSentryApp.init's main-queue block).
+            // assumeIsolated keeps this synchronous: hopping via Task would let the rest of
+            // that block's startup side-effects run before the duplicate actually exits.
+            MainActor.assumeIsolated {
+                NSApp.terminate(nil)
+            }
         }
     }
 
@@ -200,7 +205,10 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
                 intentIdentifiers: [],
                 options: []
             )
-            center.setNotificationCategories([category])
+            // Re-acquire rather than capturing `center`: UNUserNotificationCenter is not
+            // Sendable, and this completion handler is @Sendable. current() is the same
+            // shared instance.
+            UNUserNotificationCenter.current().setNotificationCategories([category])
 
             // Build notification content
             let content = UNMutableNotificationContent()
@@ -215,7 +223,7 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
                 content: content,
                 trigger: trigger
             )
-            center.add(request) { [weak self] error in
+            UNUserNotificationCenter.current().add(request) { [weak self] error in
                 if let error {
                     self?.logger.error("Failed to schedule welcome notification: \(error.localizedDescription)")
                 }
@@ -229,7 +237,10 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
     ///
     /// When the user taps "Enable Launch at Login" on the welcome notification,
     /// calls `setLoginItem(enabled: true)` to register via SMAppService.
-    func userNotificationCenter(
+    /// nonisolated to match the protocol requirement — a @MainActor-isolated conformance
+    /// crosses actor boundaries and is an error under the Swift 6 language mode. The actual
+    /// work hops to the main actor explicitly below.
+    nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void

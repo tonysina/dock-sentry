@@ -116,7 +116,7 @@ final class DockMonitor {
         // kIOFirstMatchNotification fires once per IOService instance on first match
         // (not kIOMatchedNotification which fires per driver attach — avoids spurious duplicates)
         var newConnectIterator: io_iterator_t = IO_OBJECT_NULL
-        let connectDict = IOServiceMatching(kIOUSBHostDeviceClassName) as! CFMutableDictionary
+        let connectDict = IOServiceMatching(kIOUSBHostDeviceClassName)!
         let connectResult = IOServiceAddMatchingNotification(
             port,
             kIOFirstMatchNotification,
@@ -141,7 +141,7 @@ final class DockMonitor {
         // --- Disconnect (removal) ---
         // Fresh dict — separate call, API consumes one ref (Pitfall 2)
         var newDisconnectIterator: io_iterator_t = IO_OBJECT_NULL
-        let disconnectDict = IOServiceMatching(kIOUSBHostDeviceClassName) as! CFMutableDictionary
+        let disconnectDict = IOServiceMatching(kIOUSBHostDeviceClassName)!
         let disconnectResult = IOServiceAddMatchingNotification(
             port,
             kIOTerminatedNotification,
@@ -281,7 +281,7 @@ final class DockMonitor {
         var iterator: io_iterator_t = IO_OBJECT_NULL
 
         // Get all IOUSBHostDevice services
-        let allDict = IOServiceMatching(kIOUSBHostDeviceClassName) as! CFMutableDictionary
+        let allDict = IOServiceMatching(kIOUSBHostDeviceClassName)!
         let result = IOServiceGetMatchingServices(
             kIOMainPortDefault,
             allDict,  // consumed
