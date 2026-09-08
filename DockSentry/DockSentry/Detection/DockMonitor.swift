@@ -10,6 +10,14 @@ final class DockMonitor {
     // MARK: - Observed State (main-actor isolated per property)
     @MainActor var isDockConnected: Bool = false
 
+    /// Fires on the main actor whenever the resolved connection state changes, including
+    /// the one-time initial determination made during start(). Wired directly from the
+    /// callbacks below (same MainActor hop as the state mutation) rather than through a
+    /// separate observer loop — a recursive withObservationTracking loop has an inherent
+    /// gap between an onChange firing and it re-registering, during which a second rapid
+    /// transition (e.g. disconnect immediately followed by reconnect) is silently dropped.
+    @MainActor var onConnectionChange: ((Bool) -> Void)?
+
     // MARK: - IOKit State (NOT main-actor isolated — accessed from GCD callback queue)
     // These are nonisolated so the C callbacks and ioQueue can access them without await
     private var notificationPort: IONotificationPortRef?
@@ -157,10 +165,14 @@ final class DockMonitor {
         }
         guard foundDock else { return }
 
-        // Hop to @MainActor before mutating @Observable state (Pitfall 4)
+        // Hop to @MainActor before mutating @Observable state (Pitfall 4).
+        // Skip if already connected (e.g. a second interface of the same dock matching) —
+        // no real transition, and notifying again would just reset the relaunch debounce.
         Task { @MainActor [weak self] in
-            self?.isDockConnected = true
-            self?.logger.info("Dock connected (VID 0x17e9)")
+            guard let self, !self.isDockConnected else { return }
+            self.isDockConnected = true
+            self.logger.info("Dock connected (VID 0x17e9)")
+            self.onConnectionChange?(true)
         }
     }
 
@@ -181,12 +193,17 @@ final class DockMonitor {
 
         let stillConnected = !connectedDockRegistryIDs.isEmpty
         Task { @MainActor [weak self] in
-            self?.isDockConnected = stillConnected
+            guard let self else { return }
             if stillConnected {
-                self?.logger.info("Dock interface disconnected — other interface(s) still present")
+                self.logger.info("Dock interface disconnected — other interface(s) still present")
             } else {
-                self?.logger.info("Dock disconnected")
+                self.logger.info("Dock disconnected")
             }
+            // Only a genuine true->false transition needs to notify — a partial-interface
+            // removal on a still-connected multi-interface dock isn't a state change.
+            guard self.isDockConnected != stillConnected else { return }
+            self.isDockConnected = stillConnected
+            self.onConnectionChange?(stillConnected)
         }
     }
 
@@ -248,6 +265,13 @@ final class DockMonitor {
         } else {
             logger.info("Initial state: dock absent at launch")
         }
+
+        // Always notify, even if foundDock == false == the property's default — this is the
+        // one-time "first event" ProcessLifecycleController's startup guard expects to record
+        // current state without acting on it. (Under the old external-observer scheme, a
+        // launch with the dock absent never fired onChange at all, since the property's value
+        // never actually changed from its default.)
+        onConnectionChange?(foundDock)
     }
 
     /// Extracts the vendor ID from an IOKit service reference.

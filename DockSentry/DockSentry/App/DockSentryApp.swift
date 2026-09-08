@@ -20,16 +20,27 @@ struct DockSentryApp: App {
         // if a notification fires before the assignment completes.
         UNUserNotificationCenter.current().delegate = lic
 
+        // Wire DockMonitor's connection-change callback directly to the lifecycle controller.
+        // Fired from the same MainActor hop that mutates isDockConnected (see DockMonitor),
+        // so there's no gap where a rapid disconnect-then-reconnect could get dropped —
+        // unlike the external observer loop this replaces.
+        m.onConnectionChange = { [weak lc] connected in
+            if connected {
+                lc?.dockConnected()
+            } else {
+                lc?.dockDisconnected()
+            }
+        }
+
         // Defer startup side-effects to after the run loop begins.
         // Order is critical: duplicate guard first, then reconcile, then path/first-run checks,
-        // then IOKit start, then observation loop.
+        // then IOKit start (which fires onConnectionChange once queryInitialState resolves).
         DispatchQueue.main.async {
             LoginItemController.exitIfDuplicateInstance()  // 1. Kill duplicate instance first
             lic.reconcileOnLaunch()                        // 2. Sync stored preference with actual SMAppService status
             lic.checkInstallPath()                         // 3. One-time non-/Applications alert (if applicable)
             lic.checkFirstRun()                            // 4. One-time welcome notification (if applicable)
-            m.start()                                      // 5. IOKit monitoring (existing)
-            startObserving(monitor: m, controller: lc)    // 6. Observation loop (existing)
+            m.start()                                      // 5. IOKit monitoring — triggers onConnectionChange
         }
     }
 
@@ -47,25 +58,5 @@ struct DockSentryApp: App {
                 .accessibilityLabel(monitor.isDockConnected ? "Dock connected" : "Dock absent")
         }
         .menuBarExtraStyle(.menu)
-    }
-}
-
-/// Non-SwiftUI observation of DockMonitor.isDockConnected.
-/// Uses recursive withObservationTracking: registers, fires once on change, re-registers.
-/// @MainActor ensures all ProcessLifecycleController calls happen on the main actor.
-@MainActor
-func startObserving(monitor: DockMonitor, controller: ProcessLifecycleController) {
-    withObservationTracking {
-        _ = monitor.isDockConnected  // register tracking
-    } onChange: {
-        Task { @MainActor in
-            if monitor.isDockConnected {
-                controller.dockConnected()
-            } else {
-                controller.dockDisconnected()
-            }
-            // Re-register for the next change
-            startObserving(monitor: monitor, controller: controller)
-        }
     }
 }
