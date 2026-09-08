@@ -15,6 +15,10 @@ final class ProcessLifecycleController {
     var isDisplayLinkRunning: Bool = false
     var isAutomationPaused: Bool = false
 
+    /// Set when a launch, quit, or XpcService bootout doesn't complete as expected.
+    /// Cleared on the next successful launch or termination. Nil = nothing to report.
+    var statusWarning: String?
+
     // MARK: - Constants
 
     private let displayLinkAppURL = URL(fileURLWithPath: "/Applications/DisplayLink Manager.app")
@@ -84,11 +88,13 @@ final class ProcessLifecycleController {
             return
         }
 
-        // True disconnect: cancel any pending relaunch and quit DisplayLink immediately.
+        // True disconnect: cancel any pending relaunch and quit DisplayLink.
         pendingRelaunchTask?.cancel()
         pendingRelaunchTask = nil
-        terminateDisplayLink()
         logger.info("Dock disconnected — DisplayLink Manager quit initiated")
+        Task { [weak self] in
+            await self?.terminateDisplayLink()
+        }
     }
 
     /// Manually quits DisplayLink Manager at user request. Cancels any pending relaunch.
@@ -96,8 +102,10 @@ final class ProcessLifecycleController {
     func manualQuit() {
         pendingRelaunchTask?.cancel()
         pendingRelaunchTask = nil
-        terminateDisplayLink()
-        logger.info("Manual quit: DisplayLink Manager terminated by user")
+        Task { [weak self] in
+            await self?.terminateDisplayLink()
+            self?.logger.info("Manual quit: DisplayLink Manager terminated by user")
+        }
     }
 
     /// Manually launches DisplayLink Manager at user request. No 2-second delay.
@@ -109,18 +117,44 @@ final class ProcessLifecycleController {
 
     // MARK: - Private Implementation
 
-    private func terminateDisplayLink() {
-        let apps = NSRunningApplication.runningApplications(withBundleIdentifier: displayLinkBundleID)
+    /// Terminates DisplayLinkUserAgent and verifies it actually exited before reporting
+    /// isDisplayLinkRunning as false — app.terminate() only confirms the request was sent,
+    /// not that the process quit. Escalates to forceTerminate() if it's still around after
+    /// a short grace period, and leaves isDisplayLinkRunning + statusWarning reflecting
+    /// reality (not the optimistic assumption) if even that doesn't work.
+    private func terminateDisplayLink() async {
+        var apps = NSRunningApplication.runningApplications(withBundleIdentifier: displayLinkBundleID)
         guard !apps.isEmpty else {
             logger.info("DisplayLink Manager already stopped — no-op")
             isDisplayLinkRunning = false
             return
         }
         for app in apps {
-            let result = app.terminate()
-            logger.info("Sent terminate() to DisplayLinkUserAgent (pid=\(app.processIdentifier)) — result: \(result)")
+            let sent = app.terminate()
+            logger.info("Sent terminate() to DisplayLinkUserAgent (pid=\(app.processIdentifier)) — result: \(sent)")
         }
-        isDisplayLinkRunning = false
+
+        try? await Task.sleep(for: .milliseconds(500))
+        apps = NSRunningApplication.runningApplications(withBundleIdentifier: displayLinkBundleID)
+
+        if !apps.isEmpty {
+            logger.error("DisplayLinkUserAgent still running 500ms after terminate() — forcing")
+            for app in apps {
+                _ = app.forceTerminate()
+            }
+            try? await Task.sleep(for: .milliseconds(500))
+            apps = NSRunningApplication.runningApplications(withBundleIdentifier: displayLinkBundleID)
+        }
+
+        let stillRunning = !apps.isEmpty
+        isDisplayLinkRunning = stillRunning
+        if stillRunning {
+            logger.error("DisplayLinkUserAgent would not quit even after forceTerminate()")
+            statusWarning = "DisplayLink Manager would not quit — may need to be force-quit manually"
+        } else {
+            statusWarning = nil
+        }
+
         // XpcService has keepalive — does not auto-clean when UserAgent exits.
         // Empirically verified in Plan 02 testing: XpcService survives UserAgent termination.
         launchctlBootout()
@@ -143,15 +177,19 @@ final class ProcessLifecycleController {
                     }
                     if let app {
                         self.isDisplayLinkRunning = true
+                        self.statusWarning = nil
                         self.logger.info("DisplayLink Manager launched (pid=\(app.processIdentifier))")
                     } else if let error {
+                        self.isDisplayLinkRunning = false
                         let nsError = error as NSError
                         // NSFileNoSuchFileError / CocoaError.fileNoSuchFile covers the case where
                         // the .app bundle is missing from /Applications.
                         if nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileNoSuchFileError {
                             self.logger.error("DisplayLink Manager not found at /Applications/DisplayLink Manager.app — is it installed?")
+                            self.statusWarning = "DisplayLink Manager not found in /Applications"
                         } else {
                             self.logger.error("Failed to launch DisplayLink Manager: \(error.localizedDescription)")
+                            self.statusWarning = "DisplayLink Manager failed to launch"
                         }
                     }
                     self.pendingRelaunchTask = nil
@@ -187,9 +225,11 @@ final class ProcessLifecycleController {
                 logger.info("launchctl bootout com.displaylink.XpcService — service not found (already gone)")
             default:
                 logger.error("launchctl bootout com.displaylink.XpcService — unexpected exit status \(status)")
+                statusWarning = "DisplayLink's background helper (XpcService) didn't stop cleanly"
             }
         } catch {
             logger.error("launchctl bootout failed to launch: \(error.localizedDescription)")
+            statusWarning = "DisplayLink's background helper (XpcService) didn't stop cleanly"
         }
     }
 }

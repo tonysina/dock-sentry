@@ -25,6 +25,13 @@ struct MenuContentView: View {
         Text(statusText)
             .foregroundStyle(.secondary)
 
+        // 1a. Warning line — only shown when a launch/quit didn't complete as expected.
+        //     Doesn't touch the locked "Dock connected • DL running" status format above.
+        if let warning = lifecycle.statusWarning {
+            Text("⚠️ \(warning)")
+                .foregroundStyle(.orange)
+        }
+
         // 2. Separator
         Divider()
 
