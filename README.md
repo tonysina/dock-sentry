@@ -63,11 +63,26 @@ on the system.
 ```
 DockSentry/DockSentry/
   App/DockSentryApp.swift              Entry point, wires everything together
-  Detection/DockMonitor.swift          IOKit dock presence detection
+  Detection/USBDeviceWatching.swift    The IOKit surface, as a protocol
+  Detection/IOKitUSBDeviceWatcher.swift  Real IOKit: port, iterators, C callbacks
+  Detection/DockMonitor.swift          Dock presence resolved from USB events
+  Lifecycle/DisplayLinkControlling.swift  Process/launch/bootout surface, as a protocol
+  Lifecycle/SystemDisplayLinkController.swift  Real NSWorkspace / kill(2) / launchctl
   Lifecycle/ProcessLifecycleController.swift   Launches/quits DisplayLink Manager
+  System/LoginItemRegistering.swift    SMAppService surface, as a protocol
   System/LoginItemController.swift     SMAppService login item + first-run UX
   UI/MenuContentView.swift             Menu bar dropdown contents
+DockSentry/DockSentryTests/            Logic tests + the fakes behind those protocols
 ```
+
+Each of the three protocols exists for the same reason: the thing behind it can only be
+exercised with hardware in hand (a real dock), a real DisplayLink install, or an app
+running from `/Applications`. Splitting them out puts the interesting decisions —
+multi-interface tracking, the relaunch debounce, the termination escalation ladder,
+registration retry — on the testable side of the line. The IOKit split does double duty:
+it is also what makes the codebase checkable under the Swift 6 language mode, since the
+notification port, the iterators and the C callbacks now live in one nonisolated adapter
+and everything above it is `@MainActor`.
 
 ## Installing
 
@@ -98,10 +113,19 @@ to re-approve **Launch at Login** after an upgrade.
 
 ## Building
 
-Requires Xcode (not just Command Line Tools) and macOS 14+.
+Requires Xcode (not just Command Line Tools) and macOS 14+. The project builds in the
+Swift 6 language mode.
 
 ```
 open DockSentry/DockSentry.xcodeproj
+```
+
+The Xcode project is generated from `DockSentry/project.yml` by
+[XcodeGen](https://github.com/yonaskolb/XcodeGen), so after adding or removing a source
+file, run:
+
+```
+xcodegen generate --spec DockSentry/project.yml --project DockSentry
 ```
 
 Build and run from Xcode, or produce a release zip with:
@@ -113,3 +137,22 @@ scripts/build-release.sh
 That writes `build/release/DockSentry-v<version>.zip` and prints its SHA-256. The
 version comes from `CFBundleShortVersionString` in `Info.plist`, so bump it there
 before tagging a new release.
+
+## Tests
+
+```
+xcodebuild -project DockSentry/DockSentry.xcodeproj -scheme DockSentry test
+```
+
+`DockSentryTests` is a Swift Testing bundle covering dock detection (single and
+multi-interface connect/disconnect, unrelated USB traffic, the launch snapshot,
+registration retry and its give-up path), the DisplayLink process lifecycle (startup
+guard, relaunch debounce and its cancellation, pause suppression, the
+terminate → forceTerminate → SIGKILL ladder, XPC bootout, launch failures) and the
+login item (install-location gate, register/unregister, launch reconciliation, the
+welcome notification's action button).
+
+It is deliberately **not** hosted by DockSentry.app. A hosted test bundle launches its
+host, and launching DockSentry arms IOKit monitoring and can start or kill DisplayLink
+Manager on whoever's machine is running the suite. The units under test are compiled
+straight into the bundle instead, so the run has no side effects on the host machine.

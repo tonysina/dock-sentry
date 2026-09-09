@@ -5,7 +5,10 @@ options:
     macOS: "14.0"
   xcodeVersion: "15.0"
 settings:
-  SWIFT_VERSION: "5.9"
+  # Swift 6 language mode. The DockMonitor/IOKit split (USBDeviceWatching) is what made this
+  # checkable: the IOKit port, iterators and C callbacks live in one nonisolated adapter, and
+  # everything above it is @MainActor.
+  SWIFT_VERSION: "6.0"
   MACOSX_DEPLOYMENT_TARGET: "14.0"
 targets:
   DockSentry:
@@ -17,7 +20,34 @@ targets:
       PRODUCT_BUNDLE_IDENTIFIER: io.docksentry
       INFOPLIST_FILE: DockSentry/Resources/Info.plist
       CODE_SIGN_STYLE: Automatic
-      SWIFT_VERSION: "5.9"
+      SWIFT_VERSION: "6.0"
+    dependencies:
+      - framework: IOKit.framework
+        embed: false
+      - framework: UserNotifications.framework
+        embed: false
+    scheme:
+      testTargets:
+        - DockSentryTests
+
+  # Logic tests, deliberately NOT hosted by the app. A hosted bundle launches its host, and
+  # DockSentry's host launch arms IOKit monitoring and can start or kill DisplayLink Manager
+  # on whatever machine runs the suite. Compiling the units under test straight into the
+  # bundle keeps the run side-effect-free and keeps `internal` members visible without
+  # needing TEST_HOST or @testable. App/ and UI/ are excluded — they carry @main and the
+  # SwiftUI scene, neither of which belongs in a test bundle.
+  DockSentryTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - DockSentryTests
+      - DockSentry/Detection
+      - DockSentry/Lifecycle
+      - DockSentry/System
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.docksentry.tests
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "6.0"
     dependencies:
       - framework: IOKit.framework
         embed: false

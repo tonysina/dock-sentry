@@ -20,19 +20,58 @@ import OSLog
 //   BEFORE the DispatchQueue.main.async block, not inside it.
 //   Setting the delegate inside the async block risks missing notification responses
 //   if a notification fires before the assignment completes.
+//
+// The two things that make this untestable by hand — SMAppService (which only works from an
+// installed build) and the install-location check itself — are injected, so registration,
+// reconciliation and the welcome notification's action button can be exercised directly.
 
 @Observable
 @MainActor
 final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
 
-    private let logger = Logger(subsystem: "io.docksentry", category: "system")
+    /// Action identifier on the welcome notification's "Enable Launch at Login" button.
+    /// nonisolated: referenced from the @Sendable notification-authorization callback below.
+    nonisolated static let enableLaunchAtLoginActionID = "ENABLE_LAUNCH_AT_LOGIN"
+    nonisolated static let welcomeCategoryID = "WELCOME"
+
+    private static let wantsLaunchAtLoginKey = "wantsLaunchAtLogin"
+    private static let hasShownInstallAlertKey = "hasShownInstallAlert"
+    private static let hasShownWelcomeKey = "hasShownWelcome"
+
+    @ObservationIgnored private let logger = Logger(subsystem: "io.docksentry", category: "system")
+    @ObservationIgnored private let registrar: any LoginItemRegistering
+    @ObservationIgnored private let defaults: UserDefaults
+
+    /// True when the app bundle is located under /Applications or ~/Applications.
+    /// Stored rather than computed so tests can stand in for an installed build.
+    @ObservationIgnored let isInstalledBuild: Bool
+
+    init(
+        registrar: any LoginItemRegistering = SMAppServiceRegistrar(),
+        defaults: UserDefaults = .standard,
+        isInstalledBuild: Bool = LoginItemController.bundleIsInInstallLocation()
+    ) {
+        self.registrar = registrar
+        self.defaults = defaults
+        self.isInstalledBuild = isInstalledBuild
+        super.init()
+    }
+
+    /// Bundle URL is resolved through symlinks to handle drag-install edge cases.
+    nonisolated static func bundleIsInInstallLocation() -> Bool {
+        let path = Bundle.main.bundleURL.resolvingSymlinksInPath().path
+        let systemApps = "/Applications"
+        let userApps = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Applications").path
+        return path.hasPrefix(systemApps + "/") || path.hasPrefix(userApps + "/")
+    }
 
     // MARK: - SMAppService: Live Status
 
     /// Computed from live SMAppService status — never stored as mutable var.
     /// Callers should gate display on `isInstalledBuild` (toggle hidden in dev builds).
     var isLoginItemEnabled: Bool {
-        SMAppService.mainApp.status == .enabled
+        registrar.status == .enabled
     }
 
     // MARK: - SMAppService: Register / Unregister
@@ -55,17 +94,17 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
         }
         do {
             if enabled {
-                try SMAppService.mainApp.register()
+                try registrar.register()
             } else {
-                try SMAppService.mainApp.unregister()
+                try registrar.unregister()
             }
-            UserDefaults.standard.set(enabled, forKey: "wantsLaunchAtLogin")
         } catch {
             logger.error("SMAppService \(enabled ? "register" : "unregister") failed: \(error.localizedDescription)")
             // Do NOT present an alert — computed isLoginItemEnabled re-reads live status.
-            // Persist intent regardless so reconcileOnLaunch() can retry on next cold launch.
-            UserDefaults.standard.set(enabled, forKey: "wantsLaunchAtLogin")
+            // Intent is persisted below regardless, so reconcileOnLaunch() can retry on the
+            // next cold launch.
         }
+        defaults.set(enabled, forKey: Self.wantsLaunchAtLoginKey)
     }
 
     // MARK: - SMAppService: Launch Reconciliation
@@ -77,12 +116,10 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
     /// Only runs if `isInstalledBuild` — no point reconciling on dev/DerivedData builds.
     func reconcileOnLaunch() {
         guard isInstalledBuild else { return }
-        let wantsEnabled = UserDefaults.standard.bool(forKey: "wantsLaunchAtLogin")
-        guard wantsEnabled else { return }
-        if SMAppService.mainApp.status != .enabled {
-            logger.info("reconcileOnLaunch: preference is 'on' but SMAppService status is not .enabled — re-registering")
-            try? SMAppService.mainApp.register()
-        }
+        guard defaults.bool(forKey: Self.wantsLaunchAtLoginKey) else { return }
+        guard registrar.status != .enabled else { return }
+        logger.info("reconcileOnLaunch: preference is 'on' but SMAppService status is not .enabled — re-registering")
+        try? registrar.register()
     }
 
     // MARK: - Duplicate Instance Guard
@@ -109,16 +146,6 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
 
     // MARK: - Install Path Check
 
-    /// True when the app bundle is located under /Applications or ~/Applications.
-    /// Bundle URL is resolved through symlinks to handle drag-install edge cases.
-    var isInstalledBuild: Bool {
-        let path = Bundle.main.bundleURL.resolvingSymlinksInPath().path
-        let systemApps = "/Applications"
-        let userApps = FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent("Applications").path
-        return path.hasPrefix(systemApps + "/") || path.hasPrefix(userApps + "/")
-    }
-
     /// Shows a one-time, non-blocking NSAlert if the app is not in /Applications.
     ///
     /// - Guarded by `"hasShownInstallAlert"` UserDefaults key (separate from the welcome
@@ -128,8 +155,8 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
     /// - App continues running normally beneath the alert.
     func checkInstallPath() {
         guard !isInstalledBuild else { return }
-        guard !UserDefaults.standard.bool(forKey: "hasShownInstallAlert") else { return }
-        UserDefaults.standard.set(true, forKey: "hasShownInstallAlert")
+        guard !defaults.bool(forKey: Self.hasShownInstallAlertKey) else { return }
+        defaults.set(true, forKey: Self.hasShownInstallAlertKey)
 
         DispatchQueue.main.async {
             let alert = NSAlert()
@@ -156,8 +183,8 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
     func checkFirstRun() {
         guard isInstalledBuild else { return }
         guard !launchedAsLoginItem() else { return }
-        guard !UserDefaults.standard.bool(forKey: "hasShownWelcome") else { return }
-        UserDefaults.standard.set(true, forKey: "hasShownWelcome")
+        guard !defaults.bool(forKey: Self.hasShownWelcomeKey) else { return }
+        defaults.set(true, forKey: Self.hasShownWelcomeKey)
         scheduleWelcomeNotification()
     }
 
@@ -179,7 +206,7 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
     ///
     /// Notification copy (exact per CONTEXT.md): "DockSentry is here. And DockSentry knows."
     /// The category identifier "WELCOME" and action identifier "ENABLE_LAUNCH_AT_LOGIN"
-    /// are handled in `userNotificationCenter(_:didReceive:withCompletionHandler:)`.
+    /// are handled in `handleNotificationAction(_:)`.
     private func scheduleWelcomeNotification() {
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { [weak self] granted, error in
@@ -194,13 +221,13 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
 
             // Define the action button
             let enableAction = UNNotificationAction(
-                identifier: "ENABLE_LAUNCH_AT_LOGIN",
+                identifier: LoginItemController.enableLaunchAtLoginActionID,
                 title: "Enable Launch at Login",
                 options: .foreground
             )
             // Register the category so the action button appears
             let category = UNNotificationCategory(
-                identifier: "WELCOME",
+                identifier: LoginItemController.welcomeCategoryID,
                 actions: [enableAction],
                 intentIdentifiers: [],
                 options: []
@@ -213,7 +240,7 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
             // Build notification content
             let content = UNMutableNotificationContent()
             content.title = "DockSentry is here. And DockSentry knows."
-            content.categoryIdentifier = "WELCOME"
+            content.categoryIdentifier = LoginItemController.welcomeCategoryID
 
             // 1-second delay ensures the category is fully registered before the
             // notification fires, preventing the action button from being missing.
@@ -235,21 +262,26 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
 
     /// Handles notification action responses.
     ///
-    /// When the user taps "Enable Launch at Login" on the welcome notification,
-    /// calls `setLoginItem(enabled: true)` to register via SMAppService.
     /// nonisolated to match the protocol requirement — a @MainActor-isolated conformance
-    /// crosses actor boundaries and is an error under the Swift 6 language mode. The actual
-    /// work hops to the main actor explicitly below.
+    /// crosses actor boundaries and is an error under the Swift 6 language mode. The decision
+    /// itself lives in `handleNotificationAction(_:)`, which takes the identifier rather than
+    /// the response so it can be called directly without fabricating a UNNotificationResponse.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
-        if response.actionIdentifier == "ENABLE_LAUNCH_AT_LOGIN" {
-            Task { @MainActor in
-                self.setLoginItem(enabled: true)
-            }
+        let identifier = response.actionIdentifier
+        Task { @MainActor in
+            self.handleNotificationAction(identifier)
         }
         completionHandler()
+    }
+
+    /// When the user taps "Enable Launch at Login" on the welcome notification, registers via
+    /// SMAppService. Any other action identifier is ignored.
+    func handleNotificationAction(_ identifier: String) {
+        guard identifier == Self.enableLaunchAtLoginActionID else { return }
+        setLoginItem(enabled: true)
     }
 }

@@ -7,26 +7,59 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		16397921300B2B26037BB273 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3890E52C03591DA8161E2865 /* IOKit.framework */; };
+		2605FF7A23D00D79E8196F2A /* FakeLoginItemRegistrar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A61D5F3DFDB2B7009593B9C2 /* FakeLoginItemRegistrar.swift */; };
+		350AEE3C6142ABCEAFE95A1C /* IOKitUSBDeviceWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BE59A86EEEA63C7A825421 /* IOKitUSBDeviceWatcher.swift */; };
 		4075550B73003D4B51D84168 /* ProcessLifecycleController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86CF78953EBF8AD5E857086 /* ProcessLifecycleController.swift */; };
+		453F947E16FD04E291FCB280 /* FakeDisplayLinkController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D845D5E451F6F82CE91F1B3 /* FakeDisplayLinkController.swift */; };
+		55EFE0C8E58DFF2C5EBE0A67 /* USBDeviceWatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD9605FE001A266A9C1CB62B /* USBDeviceWatching.swift */; };
 		572F5BEF334D25B127F7E7BE /* DockSentryApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BCE4BF8C2D6CEA3B61199C14 /* DockSentryApp.swift */; };
+		576A732B4540824B69DA62AF /* DisplayLinkControlling.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A5AE9449BEEBD6A61F50F5 /* DisplayLinkControlling.swift */; };
+		62BF87080828823EE1642DD4 /* SystemDisplayLinkController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27CC32877C0324DA87FF4614 /* SystemDisplayLinkController.swift */; };
 		77F726A3CA1B3C4BFC41F3E8 /* DockMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7FF1BFA0D242214BF3999A /* DockMonitor.swift */; };
 		7CDF4BC5563E4C47EBB40958 /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F0AD66AC2105CDC0017D284E /* UserNotifications.framework */; };
 		80BE78AEBF3E7B249331474F /* LoginItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930A97D7C3F6FF561436807B /* LoginItemController.swift */; };
+		8140849E51BAE5430D9B9C89 /* USBDeviceWatching.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD9605FE001A266A9C1CB62B /* USBDeviceWatching.swift */; };
+		8A5C53A3317B5B94E1E21992 /* FakeUSBDeviceWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6721CE3C44D8D3026DCB680 /* FakeUSBDeviceWatcher.swift */; };
+		9794EF03713052A30BB43883 /* DisplayLinkControlling.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54A5AE9449BEEBD6A61F50F5 /* DisplayLinkControlling.swift */; };
+		A1F3F0B777F6A9E6D2BB6162 /* IOKitUSBDeviceWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BE59A86EEEA63C7A825421 /* IOKitUSBDeviceWatcher.swift */; };
+		A217681249F6FAEE7E9870E7 /* ProcessLifecycleControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA5F118CD5F25DE74F17260E /* ProcessLifecycleControllerTests.swift */; };
+		AA4A80EB8F8E50A2BE18E116 /* SystemDisplayLinkController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27CC32877C0324DA87FF4614 /* SystemDisplayLinkController.swift */; };
 		CEA3015E81770DD85EA2412E /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 3890E52C03591DA8161E2865 /* IOKit.framework */; };
+		D13EA720C20BD5E08F40FA5E /* DockMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD7FF1BFA0D242214BF3999A /* DockMonitor.swift */; };
+		D59B320B89B89BBD77E30642 /* LoginItemController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 930A97D7C3F6FF561436807B /* LoginItemController.swift */; };
+		D8DCE22385E2D9272E5B2DF9 /* LoginItemRegistering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A73F4B8906F3BE40CFCBCEA /* LoginItemRegistering.swift */; };
+		E4A9E2DD81D90CCDDDEA9924 /* DockMonitorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BDB06668FCA9C548F8DBEA52 /* DockMonitorTests.swift */; };
+		EAF75E60BD9B31C44E5F817B /* ProcessLifecycleController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F86CF78953EBF8AD5E857086 /* ProcessLifecycleController.swift */; };
+		EFF205A3E12EE7888110E17D /* LoginItemControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4C4622B9C9660CE75B59F20 /* LoginItemControllerTests.swift */; };
+		F0F2B5D4B688C2CA73E9D524 /* LoginItemRegistering.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A73F4B8906F3BE40CFCBCEA /* LoginItemRegistering.swift */; };
+		F53B921E5FC41942F8EC667B /* UserNotifications.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = F0AD66AC2105CDC0017D284E /* UserNotifications.framework */; };
 		F5BA9249CC1C14A512282DEB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8B6B6851584FB4643EAC7E7A /* Assets.xcassets */; };
 		FFAF35E320D6EA0D3DDF4616 /* MenuContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A16ED1F52C86C4FF9C15F24E /* MenuContentView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		27CC32877C0324DA87FF4614 /* SystemDisplayLinkController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemDisplayLinkController.swift; sourceTree = "<group>"; };
+		2D845D5E451F6F82CE91F1B3 /* FakeDisplayLinkController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeDisplayLinkController.swift; sourceTree = "<group>"; };
 		32BD5B2BAFF77679EBF244FC /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		3890E52C03591DA8161E2865 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = IOKit.framework; sourceTree = "<group>"; };
+		54A5AE9449BEEBD6A61F50F5 /* DisplayLinkControlling.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DisplayLinkControlling.swift; sourceTree = "<group>"; };
 		5E84ACD96B0E4BF3650F3203 /* DockSentry.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DockSentry.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7A73F4B8906F3BE40CFCBCEA /* LoginItemRegistering.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemRegistering.swift; sourceTree = "<group>"; };
 		8B6B6851584FB4643EAC7E7A /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		930A97D7C3F6FF561436807B /* LoginItemController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemController.swift; sourceTree = "<group>"; };
 		A16ED1F52C86C4FF9C15F24E /* MenuContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuContentView.swift; sourceTree = "<group>"; };
+		A61D5F3DFDB2B7009593B9C2 /* FakeLoginItemRegistrar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeLoginItemRegistrar.swift; sourceTree = "<group>"; };
+		A6721CE3C44D8D3026DCB680 /* FakeUSBDeviceWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeUSBDeviceWatcher.swift; sourceTree = "<group>"; };
 		BCE4BF8C2D6CEA3B61199C14 /* DockSentryApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockSentryApp.swift; sourceTree = "<group>"; };
+		BDB06668FCA9C548F8DBEA52 /* DockMonitorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockMonitorTests.swift; sourceTree = "<group>"; };
+		C4C4622B9C9660CE75B59F20 /* LoginItemControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginItemControllerTests.swift; sourceTree = "<group>"; };
 		CD7FF1BFA0D242214BF3999A /* DockMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DockMonitor.swift; sourceTree = "<group>"; };
+		CD9605FE001A266A9C1CB62B /* USBDeviceWatching.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = USBDeviceWatching.swift; sourceTree = "<group>"; };
+		E402005FED598A4B1A925977 /* DockSentryTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = DockSentryTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		EA5F118CD5F25DE74F17260E /* ProcessLifecycleControllerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLifecycleControllerTests.swift; sourceTree = "<group>"; };
 		F0AD66AC2105CDC0017D284E /* UserNotifications.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; path = UserNotifications.framework; sourceTree = "<group>"; };
+		F2BE59A86EEEA63C7A825421 /* IOKitUSBDeviceWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IOKitUSBDeviceWatcher.swift; sourceTree = "<group>"; };
 		F86CF78953EBF8AD5E857086 /* ProcessLifecycleController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProcessLifecycleController.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -40,13 +73,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DE7DE68085EDD2ADEA71A936 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				16397921300B2B26037BB273 /* IOKit.framework in Frameworks */,
+				F53B921E5FC41942F8EC667B /* UserNotifications.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
 		125143C08F0F763FECD43766 /* Lifecycle */ = {
 			isa = PBXGroup;
 			children = (
+				54A5AE9449BEEBD6A61F50F5 /* DisplayLinkControlling.swift */,
 				F86CF78953EBF8AD5E857086 /* ProcessLifecycleController.swift */,
+				27CC32877C0324DA87FF4614 /* SystemDisplayLinkController.swift */,
 			);
 			path = Lifecycle;
 			sourceTree = "<group>";
@@ -58,6 +102,17 @@
 				F0AD66AC2105CDC0017D284E /* UserNotifications.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		759FC611C10E82EF0FEFE8EA /* DockSentryTests */ = {
+			isa = PBXGroup;
+			children = (
+				BDB06668FCA9C548F8DBEA52 /* DockMonitorTests.swift */,
+				C4C4622B9C9660CE75B59F20 /* LoginItemControllerTests.swift */,
+				EA5F118CD5F25DE74F17260E /* ProcessLifecycleControllerTests.swift */,
+				A927A25D95D9401B109B46BB /* Support */,
+			);
+			path = DockSentryTests;
 			sourceTree = "<group>";
 		};
 		8BCCBF98EE4E509964887B5E /* Resources */ = {
@@ -90,10 +145,22 @@
 			path = App;
 			sourceTree = "<group>";
 		};
+		A927A25D95D9401B109B46BB /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				2D845D5E451F6F82CE91F1B3 /* FakeDisplayLinkController.swift */,
+				A61D5F3DFDB2B7009593B9C2 /* FakeLoginItemRegistrar.swift */,
+				A6721CE3C44D8D3026DCB680 /* FakeUSBDeviceWatcher.swift */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
 		B84BA9DAB21DFC230F481FE8 /* Detection */ = {
 			isa = PBXGroup;
 			children = (
 				CD7FF1BFA0D242214BF3999A /* DockMonitor.swift */,
+				F2BE59A86EEEA63C7A825421 /* IOKitUSBDeviceWatcher.swift */,
+				CD9605FE001A266A9C1CB62B /* USBDeviceWatching.swift */,
 			);
 			path = Detection;
 			sourceTree = "<group>";
@@ -102,6 +169,7 @@
 			isa = PBXGroup;
 			children = (
 				5E84ACD96B0E4BF3650F3203 /* DockSentry.app */,
+				E402005FED598A4B1A925977 /* DockSentryTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -110,6 +178,7 @@
 			isa = PBXGroup;
 			children = (
 				930A97D7C3F6FF561436807B /* LoginItemController.swift */,
+				7A73F4B8906F3BE40CFCBCEA /* LoginItemRegistering.swift */,
 			);
 			path = System;
 			sourceTree = "<group>";
@@ -126,6 +195,7 @@
 			isa = PBXGroup;
 			children = (
 				94DF72F6200F909C4CB6DFE9 /* DockSentry */,
+				759FC611C10E82EF0FEFE8EA /* DockSentryTests */,
 				1E0B4A9DF7A601DEFA59921A /* Frameworks */,
 				B85533CAB06E06B716CAD6E8 /* Products */,
 			);
@@ -134,6 +204,24 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		B0FD439F5C3196DCE50E3619 /* DockSentryTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E033C83F7960C2EA3B16F83D /* Build configuration list for PBXNativeTarget "DockSentryTests" */;
+			buildPhases = (
+				103047FED4ED2F42AB966438 /* Sources */,
+				DE7DE68085EDD2ADEA71A936 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DockSentryTests;
+			packageProductDependencies = (
+			);
+			productName = DockSentryTests;
+			productReference = E402005FED598A4B1A925977 /* DockSentryTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		CEEB45EEA1B3C662FBE3E694 /* DockSentry */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 95AD2DE76ADB80562F91DA77 /* Build configuration list for PBXNativeTarget "DockSentry" */;
@@ -168,7 +256,6 @@
 				};
 			};
 			buildConfigurationList = C6C0CB463C3E54ACC841BA86 /* Build configuration list for PBXProject "DockSentry" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -178,10 +265,12 @@
 			mainGroup = C0E18D7623BFE8900979895B;
 			minimizedProjectReferenceProxies = 1;
 			preferredProjectObjectVersion = 77;
+			productRefGroup = B85533CAB06E06B716CAD6E8 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
 				CEEB45EEA1B3C662FBE3E694 /* DockSentry */,
+				B0FD439F5C3196DCE50E3619 /* DockSentryTests */,
 			);
 		};
 /* End PBXProject section */
@@ -198,15 +287,41 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		103047FED4ED2F42AB966438 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9794EF03713052A30BB43883 /* DisplayLinkControlling.swift in Sources */,
+				D13EA720C20BD5E08F40FA5E /* DockMonitor.swift in Sources */,
+				E4A9E2DD81D90CCDDDEA9924 /* DockMonitorTests.swift in Sources */,
+				453F947E16FD04E291FCB280 /* FakeDisplayLinkController.swift in Sources */,
+				2605FF7A23D00D79E8196F2A /* FakeLoginItemRegistrar.swift in Sources */,
+				8A5C53A3317B5B94E1E21992 /* FakeUSBDeviceWatcher.swift in Sources */,
+				A1F3F0B777F6A9E6D2BB6162 /* IOKitUSBDeviceWatcher.swift in Sources */,
+				D59B320B89B89BBD77E30642 /* LoginItemController.swift in Sources */,
+				EFF205A3E12EE7888110E17D /* LoginItemControllerTests.swift in Sources */,
+				F0F2B5D4B688C2CA73E9D524 /* LoginItemRegistering.swift in Sources */,
+				EAF75E60BD9B31C44E5F817B /* ProcessLifecycleController.swift in Sources */,
+				A217681249F6FAEE7E9870E7 /* ProcessLifecycleControllerTests.swift in Sources */,
+				AA4A80EB8F8E50A2BE18E116 /* SystemDisplayLinkController.swift in Sources */,
+				8140849E51BAE5430D9B9C89 /* USBDeviceWatching.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		440AA2B1A920FEB7642E43E3 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				576A732B4540824B69DA62AF /* DisplayLinkControlling.swift in Sources */,
 				77F726A3CA1B3C4BFC41F3E8 /* DockMonitor.swift in Sources */,
 				572F5BEF334D25B127F7E7BE /* DockSentryApp.swift in Sources */,
+				350AEE3C6142ABCEAFE95A1C /* IOKitUSBDeviceWatcher.swift in Sources */,
 				80BE78AEBF3E7B249331474F /* LoginItemController.swift in Sources */,
+				D8DCE22385E2D9272E5B2DF9 /* LoginItemRegistering.swift in Sources */,
 				FFAF35E320D6EA0D3DDF4616 /* MenuContentView.swift in Sources */,
 				4075550B73003D4B51D84168 /* ProcessLifecycleController.swift in Sources */,
+				62BF87080828823EE1642DD4 /* SystemDisplayLinkController.swift in Sources */,
+				55EFE0C8E58DFF2C5EBE0A67 /* USBDeviceWatching.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -230,7 +345,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.docksentry;
 				SDKROOT = macosx;
-				SWIFT_VERSION = 5.9;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -251,7 +366,7 @@
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = io.docksentry;
 				SDKROOT = macosx;
-				SWIFT_VERSION = 5.9;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
@@ -314,7 +429,28 @@
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
-				SWIFT_VERSION = 5.9;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		82326C23563F92EFC36423D3 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\".\"",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.docksentry.tests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
 		};
@@ -370,7 +506,28 @@
 				SDKROOT = macosx;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				SWIFT_VERSION = 5.9;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		ABF76C72670418F5093046EB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				COMBINE_HIDPI_IMAGES = YES;
+				FRAMEWORK_SEARCH_PATHS = (
+					"$(inherited)",
+					"\".\"",
+				);
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = io.docksentry.tests;
+				SDKROOT = macosx;
+				SWIFT_VERSION = 6.0;
 			};
 			name = Release;
 		};
@@ -391,6 +548,15 @@
 			buildConfigurations = (
 				42DC43E911E1ABCC64C9ED13 /* Debug */,
 				A3A45132A189330F17F1CC60 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E033C83F7960C2EA3B16F83D /* Build configuration list for PBXNativeTarget "DockSentryTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				82326C23563F92EFC36423D3 /* Debug */,
+				ABF76C72670418F5093046EB /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;
