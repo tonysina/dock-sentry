@@ -91,7 +91,7 @@ private, so download it with the `gh` CLI rather than a browser (with no tag, th
 fetches the latest release):
 
 ```
-gh release download --repo OWNER/dock-sentry
+gh release download --repo OWNER/dock-sentry --pattern '*'
 chmod +x install.sh
 ./install.sh
 ```
