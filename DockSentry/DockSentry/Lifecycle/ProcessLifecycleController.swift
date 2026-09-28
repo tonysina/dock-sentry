@@ -57,6 +57,14 @@ final class ProcessLifecycleController {
         self.controller = controller
         self.relaunchDelay = relaunchDelay
         self.terminationGrace = terminationGrace
+
+        // DisplayLink can also be started or quit outside DockSentry (Finder, its own menu, a
+        // crash). Re-read whenever it changes so the menu tracks reality, not just our own actions.
+        controller.onRunningInstancesChange { [weak self] in self?.refreshRunningState() }
+    }
+
+    private func refreshRunningState() {
+        isDisplayLinkRunning = !controller.runningInstances().isEmpty
     }
 
     // MARK: - Public Entry Points

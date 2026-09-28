@@ -36,6 +36,13 @@ final class FakeDisplayLinkController: DisplayLinkControlling {
         running.map { RunningApp(processIdentifier: $0) }
     }
 
+    /// Stand-in for an outside launch or quit: change `running`, then call this.
+    private(set) var runningInstancesChanged: (@MainActor () -> Void)?
+
+    func onRunningInstancesChange(_ handler: @escaping @MainActor () -> Void) {
+        runningInstancesChanged = handler
+    }
+
     func requestTerminate(_ app: RunningApp) -> Bool {
         terminateCount += 1
         return reap(app, ifDiesAt: .terminate)

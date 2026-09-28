@@ -126,9 +126,8 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
 
     /// Terminates this instance silently if another DockSentry process is already running.
     ///
-    /// Must be called early in `DockSentryApp.init()` before any UI or side-effects.
-    /// Marked `static` and `nonisolated` so it can be called before @MainActor isolation
-    /// is established (specifically, inside the sync portion of DockSentryApp.init).
+    /// Must run first in DockSentryApp's deferred main-queue block, before any other startup
+    /// side-effects. `static` and `nonisolated` so it needs no LoginItemController instance.
     nonisolated static func exitIfDuplicateInstance() {
         let bundleID = Bundle.main.bundleIdentifier ?? "io.docksentry"
         let others = NSWorkspace.shared.runningApplications.filter {
@@ -176,7 +175,7 @@ final class LoginItemController: NSObject, UNUserNotificationCenterDelegate {
 
     /// Schedules the welcome notification on first manual launch from /Applications.
     ///
-    /// Two independent gates (Pitfall 3 from RESEARCH.md):
+    /// Three independent gates (Pitfall 3 from RESEARCH.md):
     ///   1. `isInstalledBuild` — dev builds never trigger welcome UX
     ///   2. `!launchedAsLoginItem()` — suppressed on login-start launches (boot, auto-login)
     ///   3. `!UserDefaults.bool(forKey: "hasShownWelcome")` — fires exactly once

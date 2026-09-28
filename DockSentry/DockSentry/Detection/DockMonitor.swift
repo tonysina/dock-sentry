@@ -77,7 +77,7 @@ final class DockMonitor {
         // Calling IOKit here is a timing hazard (Pitfall 6)
     }
 
-    /// Call from .task on MenuBarExtra after app is fully launched.
+    /// Called from DockSentryApp's deferred main-queue block, once the app is running.
     ///
     /// IOKit registration can fail transiently (e.g. a busy IOKit main port). Retries up to
     /// `maxRegistrationAttempts` times with a fixed delay between attempts before giving up —

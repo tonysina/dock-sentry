@@ -99,7 +99,7 @@ final class IOKitUSBDeviceWatcher: USBDeviceWatching {
         }
         // ARM THE NOTIFICATION PORT — must drain immediately after registration (Pitfall 1)
         // Without this drain, zero callbacks will ever fire
-        drainIterator(newConnectIterator)
+        _ = drainCollecting(newConnectIterator, includeVendorID: false)
 
         // --- Disconnect (removal) ---
         // Fresh dict — separate call, API consumes one ref (Pitfall 2)
@@ -124,7 +124,7 @@ final class IOKitUSBDeviceWatcher: USBDeviceWatching {
             return false
         }
         // ARM THE NOTIFICATION PORT — drain immediately (Pitfall 1)
-        drainIterator(newDisconnectIterator)
+        _ = drainCollecting(newDisconnectIterator, includeVendorID: false)
 
         notificationPort = port
         connectIterator = newConnectIterator
@@ -189,16 +189,6 @@ final class IOKitUSBDeviceWatcher: USBDeviceWatching {
     }
 
     // MARK: - Iterator Helpers
-
-    /// Drains all pending items from an IOKit iterator, discarding them.
-    /// Called immediately after `IOServiceAddMatchingNotification` to arm the notification port.
-    private func drainIterator(_ iterator: io_iterator_t) {
-        var service = IOIteratorNext(iterator)
-        while service != IO_OBJECT_NULL {
-            IOObjectRelease(service)
-            service = IOIteratorNext(iterator)
-        }
-    }
 
     /// Drains an iterator into value types. Draining fully is what re-arms the port for the
     /// next event (Pitfall 1), so this always runs to exhaustion.

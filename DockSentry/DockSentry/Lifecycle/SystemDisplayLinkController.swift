@@ -12,15 +12,24 @@ final class SystemDisplayLinkController: DisplayLinkControlling {
     private let bundleID = "com.displaylink.DisplayLinkUserAgent"
     private let xpcServiceLabel = "com.displaylink.XpcService"
     private let logger = Logger(subsystem: "io.docksentry", category: "lifecycle")
+    private var runningAppsObservation: NSKeyValueObservation?
 
     /// nonisolated so it can be used as a default argument, which Swift evaluates outside the
-    /// caller's isolation. Every stored property is a `let` of a Sendable type.
+    /// caller's isolation. The only `var` starts nil and is set later, on the main actor.
     nonisolated init() {}
 
     func runningInstances() -> [RunningApp] {
         NSRunningApplication
             .runningApplications(withBundleIdentifier: bundleID)
             .map { RunningApp(processIdentifier: $0.processIdentifier) }
+    }
+
+    /// KVO on `runningApplications`, not NSWorkspace's didLaunch/didTerminate notifications:
+    /// those are never posted for DisplayLinkUserAgent (a background agent), verified by hand.
+    func onRunningInstancesChange(_ handler: @escaping @MainActor () -> Void) {
+        runningAppsObservation = NSWorkspace.shared.observe(\.runningApplications) { _, _ in
+            Task { @MainActor in handler() }
+        }
     }
 
     func requestTerminate(_ app: RunningApp) -> Bool {

@@ -44,6 +44,24 @@ struct ProcessLifecycleControllerTests {
         #expect(fake.terminateCount == 0)
     }
 
+    // MARK: - External Launch/Quit
+
+    @Test("DisplayLink started or quit outside DockSentry is reflected in the menu state")
+    func externalLaunchAndQuitAreTracked() {
+        let fake = FakeDisplayLinkController()
+        let lifecycle = makeController(fake)
+        pastStartup(lifecycle, dockPresent: true)
+        #expect(!lifecycle.isDisplayLinkRunning)
+
+        fake.running = [111]
+        fake.runningInstancesChanged?()
+        #expect(lifecycle.isDisplayLinkRunning)
+
+        fake.running = []
+        fake.runningInstancesChanged?()
+        #expect(!lifecycle.isDisplayLinkRunning)
+    }
+
     // MARK: - Relaunch Debounce
 
     @Test("A real reconnect launches DisplayLink")

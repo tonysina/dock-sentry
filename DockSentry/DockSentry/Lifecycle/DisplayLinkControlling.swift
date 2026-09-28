@@ -30,6 +30,10 @@ protocol DisplayLinkControlling {
     /// Instances of DisplayLink Manager's user agent running right now.
     func runningInstances() -> [RunningApp]
 
+    /// Calls `handler` whenever the set of running apps may have changed, including launches
+    /// and quits that DockSentry didn't cause.
+    func onRunningInstancesChange(_ handler: @escaping @MainActor () -> Void)
+
     /// Stage 1: polite quit request. Returns whether the request was delivered — not whether
     /// the process exited, which the caller verifies separately.
     func requestTerminate(_ app: RunningApp) -> Bool
