@@ -87,10 +87,11 @@ and everything above it is `@MainActor`.
 ## Installing
 
 Release builds are attached to each GitHub release as a zip. The repository is
-private, so download it with the `gh` CLI rather than a browser:
+private, so download it with the `gh` CLI rather than a browser (with no tag, this
+fetches the latest release):
 
 ```
-gh release download v1.0 --repo OWNER/dock-sentry
+gh release download --repo OWNER/dock-sentry
 chmod +x install.sh
 ./install.sh
 ```
