@@ -73,11 +73,15 @@ final class ProcessLifecycleController {
     func dockConnected() {
         if isFirstEvent {
             isFirstEvent = false
-            // Startup path: just record current running state — do NOT schedule a relaunch.
-            // DisplayLink is already running (or intentionally stopped); no transition occurred.
+            // Startup path: no debounce — the dock is already settled. DockSentry owns launching
+            // DisplayLink (its own launch-at-login is meant to be off, or it would also start
+            // with the dock absent), so start it now if it isn't already up.
             let running = !controller.runningInstances().isEmpty
             isDisplayLinkRunning = running
             logger.info("Startup: dock present, DisplayLink running: \(running)")
+            if !running {
+                pendingRelaunchTask = Task { await launchDisplayLink() }
+            }
             return
         }
 

@@ -18,7 +18,8 @@ so only one of the two needs to be a permanent login item.
 - Shows a bolt icon that fills in when the dock is connected, and a status line
   ("Dock connected • DL running" / "Dock absent • DL stopped").
 - **Dock connects** → waits 2 seconds (debounce, in case of a rapid unplug/replug),
-  then launches `/Applications/DisplayLink Manager.app`.
+  then launches `/Applications/DisplayLink Manager.app`. If the dock is already
+  connected when DockSentry starts, it launches DisplayLink Manager right away.
 - **Dock disconnects** → immediately quits DisplayLink Manager's `UserAgent` process
   and forces out its background `XpcService` via `launchctl bootout` (DisplayLink's
   XPC service doesn't clean itself up when the UserAgent quits).
@@ -108,6 +109,14 @@ right-click > Open trick no longer bypasses it — that now requires a trip thro
 System Settings > Privacy & Security. `install.sh` does the equivalent from the
 command line, which is only appropriate because you built the thing you are
 installing.
+
+### Turn off DisplayLink Manager's own launch at login
+
+DockSentry launches DisplayLink Manager itself, so switch off DisplayLink's
+"Launch at login" (in its menu, or
+`defaults write com.displaylink.DisplayLinkUserAgent AppAutostart -bool false`).
+Otherwise it starts at every login even with the dock unplugged, and DockSentry
+leaves it running until the dock next disconnects.
 
 One consequence: an ad-hoc signature changes on every build, so macOS may ask you
 to re-approve **Launch at Login** after an upgrade.

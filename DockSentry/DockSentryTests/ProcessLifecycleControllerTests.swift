@@ -31,6 +31,18 @@ struct ProcessLifecycleControllerTests {
         #expect(lifecycle.pendingRelaunchTask == nil)
     }
 
+    @Test("First event with the dock present launches DisplayLink if it isn't running")
+    func startupWithDockPresentLaunches() async {
+        let fake = FakeDisplayLinkController()
+        let lifecycle = makeController(fake)
+
+        lifecycle.dockConnected()
+        await lifecycle.pendingRelaunchTask?.value
+
+        #expect(fake.launchCount == 1)
+        #expect(lifecycle.isDisplayLinkRunning)
+    }
+
     @Test("First event with the dock absent records state without terminating")
     func startupWithDockAbsent() async {
         // The user may have deliberately launched DisplayLink without the dock attached.
