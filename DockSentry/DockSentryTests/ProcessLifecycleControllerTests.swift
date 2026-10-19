@@ -109,6 +109,29 @@ struct ProcessLifecycleControllerTests {
         #expect(!lifecycle.isDisplayLinkRunning)
     }
 
+    @Test("Disconnecting while a launch is in flight quits DisplayLink once the launch lands")
+    func disconnectDuringLaunchQuitsAfterwards() async {
+        let fake = FakeDisplayLinkController()
+        fake.holdsLaunch = true
+        let lifecycle = makeController(fake)
+
+        lifecycle.dockConnected()  // startup with the dock present: launches with no debounce
+        let launch = lifecycle.pendingRelaunchTask
+        while fake.launchCount == 0 { await Task.yield() }
+
+        // Nothing is running yet, so the disconnect's own quit is a no-op.
+        lifecycle.dockDisconnected()
+        await lifecycle.pendingTerminationTask?.value
+
+        fake.finishLaunch()
+        await launch?.value
+        await lifecycle.pendingTerminationTask?.value
+
+        #expect(fake.running.isEmpty)
+        #expect(fake.terminateCount == 1)
+        #expect(!lifecycle.isDisplayLinkRunning)
+    }
+
     @Test("A second connect replaces the pending relaunch rather than stacking one")
     func reconnectReplacesPendingRelaunch() async {
         let fake = FakeDisplayLinkController()

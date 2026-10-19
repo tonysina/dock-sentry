@@ -58,8 +58,20 @@ final class FakeDisplayLinkController: DisplayLinkControlling {
         return reap(app, ifDiesAt: .kill)
     }
 
+    /// When set, `launch()` suspends until `finishLaunch()` — models openApplication still in flight.
+    var holdsLaunch = false
+    private var heldLaunch: CheckedContinuation<Void, Never>?
+
+    func finishLaunch() {
+        heldLaunch?.resume()
+        heldLaunch = nil
+    }
+
     func launch() async -> LaunchOutcome {
         launchCount += 1
+        if holdsLaunch {
+            await withCheckedContinuation { heldLaunch = $0 }
+        }
         if case .launched(let pid) = launchOutcome {
             running = [pid]
         }

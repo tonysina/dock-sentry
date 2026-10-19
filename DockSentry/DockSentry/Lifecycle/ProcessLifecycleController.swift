@@ -215,6 +215,14 @@ final class ProcessLifecycleController {
 
     private func launchDisplayLink() async {
         let outcome = await controller.launch()
+        // openApplication ignores cancellation, so a disconnect (or manual quit) that lands while
+        // the launch is in flight finds nothing to stop. Undo the launch here instead. Returning
+        // early also leaves pendingRelaunchTask alone — it may already belong to a newer reconnect.
+        if Task.isCancelled {
+            logger.info("Launch finished after cancellation — quitting DisplayLink Manager")
+            pendingTerminationTask = Task { await terminateDisplayLink() }
+            return
+        }
         switch outcome {
         case .launched(let pid):
             isDisplayLinkRunning = true
