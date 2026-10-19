@@ -219,8 +219,10 @@ final class ProcessLifecycleController {
         // the launch is in flight finds nothing to stop. Undo the launch here instead. Returning
         // early also leaves pendingRelaunchTask alone — it may already belong to a newer reconnect.
         if Task.isCancelled {
-            logger.info("Launch finished after cancellation — quitting DisplayLink Manager")
-            pendingTerminationTask = Task { await terminateDisplayLink() }
+            if case .launched = outcome {
+                logger.info("Launch finished after cancellation — quitting DisplayLink Manager")
+                pendingTerminationTask = Task { await terminateDisplayLink() }
+            }
             return
         }
         switch outcome {
