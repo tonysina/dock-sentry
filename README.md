@@ -110,9 +110,6 @@ System Settings > Privacy & Security. `install.sh` does the equivalent from the
 command line, which is only appropriate because you built the thing you are
 installing.
 
-One consequence: an ad-hoc signature changes on every build, so macOS may ask you
-to re-approve **Launch at Login** after an upgrade.
-
 ### Turn off DisplayLink Manager's own launch at login
 
 DockSentry launches DisplayLink Manager itself, so switch off DisplayLink's
