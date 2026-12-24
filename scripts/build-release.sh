@@ -7,9 +7,7 @@
 # With no argument the version comes from CFBundleShortVersionString in Info.plist.
 # Artefacts land in build/release/ (gitignored).
 #
-# The app is signed ad-hoc ("Sign to Run Locally") because this project has no
-# Developer ID certificate, so macOS quarantines it after download. The receiving
-# machine clears that with scripts/install.sh.
+# The app is signed ad hoc for local use.
 
 set -euo pipefail
 

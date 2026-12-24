@@ -1,16 +1,14 @@
 # DockSentry
 
-A macOS menu bar utility that starts and stops **DisplayLink Manager** automatically
-based on whether a specific USB dock is physically connected — so DisplayLink Manager
-doesn't need to run at login all the time, only when the dock it exists to serve is
-actually plugged in.
+DockSentry runs DisplayLink Manager only while a DisplayLink dock is connected. It watches USB events on macOS and handles the case where the dock is already present at login.
 
-## Why this exists
+## What if the dock disappears mid-launch?
 
-DisplayLink Manager has no built-in way to run only when its dock is attached — it's
-an all-or-nothing login item. DockSentry watches for the dock's USB vendor ID
-(`0x17e9`) at the kernel level and launches/quits DisplayLink Manager in response,
-so only one of the two needs to be a permanent login item.
+A disconnect can arrive after macOS accepts a launch request but before DisplayLink Manager starts. DockSentry tracks that request and checks the outcome before quitting the newly started process. A rapid reconnect can cancel a pending relaunch.
+
+- [Process lifecycle](DockSentry/DockSentry/Lifecycle/ProcessLifecycleController.swift)
+- [Tests for timing and cancellation](DockSentry/DockSentryTests/ProcessLifecycleControllerTests.swift)
+- [Build from source](#building) · [Run the tests](#tests)
 
 ## What it does
 
@@ -85,32 +83,7 @@ it is also what makes the codebase checkable under the Swift 6 language mode, si
 notification port, the iterators and the C callbacks now live in one nonisolated adapter
 and everything above it is `@MainActor`.
 
-## Installing
-
-Release builds are attached to each GitHub release as a zip. The repository is
-private, so download it with the `gh` CLI rather than a browser (with no tag, this
-fetches the latest release):
-
-```
-gh release download --repo OWNER/dock-sentry --pattern '*'
-chmod +x install.sh
-./install.sh
-```
-
-`install.sh` clears the quarantine flag, quits any running copy, replaces
-`/Applications/DockSentry.app`, and launches the new one.
-
-### Why the quarantine step is needed
-
-DockSentry is signed ad-hoc ("Sign to Run Locally") rather than with an Apple
-Developer ID, since this project has no paid developer account. macOS quarantines
-anything downloaded without a Developer ID signature, and as of macOS 15 the old
-right-click > Open trick no longer bypasses it — that now requires a trip through
-System Settings > Privacy & Security. `install.sh` does the equivalent from the
-command line, which is only appropriate because you built the thing you are
-installing.
-
-### Turn off DisplayLink Manager's own launch at login
+## Turn off DisplayLink Manager's own launch at login
 
 DockSentry launches DisplayLink Manager itself, so switch off DisplayLink's
 "Launch at login" (in its menu, or
