@@ -136,3 +136,7 @@ It is deliberately **not** hosted by DockSentry.app. A hosted test bundle launch
 host, and launching DockSentry arms IOKit monitoring and can start or kill DisplayLink
 Manager on whoever's machine is running the suite. The units under test are compiled
 straight into the bundle instead, so the run has no side effects on the host machine.
+
+## License
+
+[MIT](LICENSE) © 2026 Tony Sina.
