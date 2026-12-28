@@ -1,14 +1,10 @@
 # DockSentry
 
-DockSentry runs DisplayLink Manager only while a DisplayLink dock is connected. It watches USB events on macOS and handles the case where the dock is already present at login.
+DockSentry is a Mac menu bar app that starts DisplayLink Manager when you plug your dock in and quits it when you unplug.
 
-## What if the dock disappears mid-launch?
+DisplayLink Manager has no setting for this. It either launches at login and runs all day, dock or no dock, or you open it yourself each time you sit down.
 
-A disconnect can arrive after macOS accepts a launch request but before DisplayLink Manager starts. DockSentry tracks that request and checks the outcome before quitting the newly started process. A rapid reconnect can cancel a pending relaunch.
-
-- [Process lifecycle](DockSentry/DockSentry/Lifecycle/ProcessLifecycleController.swift)
-- [Tests for timing and cancellation](DockSentry/DockSentryTests/ProcessLifecycleControllerTests.swift)
-- [Build from source](#building) · [Run the tests](#tests)
+[Build from source](#building) · [Run the tests](#tests)
 
 ## What it does
 
@@ -29,6 +25,13 @@ A disconnect can arrive after macOS accepts a launch request but before DisplayL
   `SMAppService` (only shown once installed in `/Applications` or `~/Applications`).
 - One-time welcome notification and a one-time "move me to /Applications" alert
   on first run from a non-standard location.
+
+## What if the dock disappears mid-launch?
+
+A disconnect can arrive after macOS accepts a launch request but before DisplayLink Manager starts. DockSentry tracks that request and checks the outcome before quitting the newly started process. A rapid reconnect can cancel a pending relaunch.
+
+- [Process lifecycle](DockSentry/DockSentry/Lifecycle/ProcessLifecycleController.swift)
+- [Tests for timing and cancellation](DockSentry/DockSentryTests/ProcessLifecycleControllerTests.swift)
 
 ## How it detects the dock
 
