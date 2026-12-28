@@ -1,8 +1,7 @@
 name: Release
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -13,11 +12,14 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - name: Build
-        run: scripts/build-release.sh "${GITHUB_REF_NAME#v}"
+        run: |
+          v="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' DockSentry/DockSentry/Resources/Info.plist)"
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          scripts/build-release.sh "$v"
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          (cd build/release && shasum -a 256 DockSentry-*.zip > "DockSentry-$GITHUB_REF_NAME.sha256")
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "DockSentry ${GITHUB_REF_NAME#v}" \
+          (cd build/release && shasum -a 256 DockSentry-*.zip > "DockSentry-v$VERSION.sha256")
+          gh release create "v$VERSION" --target "$GITHUB_SHA" --title "DockSentry $VERSION" \
             --notes-file .github/release-notes.md build/release/DockSentry-*.zip build/release/DockSentry-*.sha256
