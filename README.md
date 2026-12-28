@@ -1,10 +1,12 @@
 # DockSentry
 
+[![Tests](https://github.com/tonysina/dock-sentry/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/tonysina/dock-sentry/actions/workflows/ci.yml)
+
 DockSentry is a Mac menu bar app that starts DisplayLink Manager when you plug your dock in and quits it when you unplug.
 
 DisplayLink Manager has no setting for this. It either launches at login and runs all day, dock or no dock, or you open it yourself each time you sit down.
 
-[Build from source](#building) · [Run the tests](#tests)
+[Download](https://github.com/tonysina/dock-sentry/releases/latest) · [Build from source](#building) · [Run the tests](#tests)
 
 ## What it does
 
@@ -85,6 +87,12 @@ registration retry — on the testable side of the line. The IOKit split does do
 it is also what makes the codebase checkable under the Swift 6 language mode, since the
 notification port, the iterators and the C callbacks now live in one nonisolated adapter
 and everything above it is `@MainActor`.
+
+## Installing
+
+1. Download the zip from the [latest release](https://github.com/tonysina/dock-sentry/releases/latest), unzip it and move DockSentry to Applications.
+2. Open it. macOS blocks it the first time, because the app isn't notarized by Apple.
+3. Go to System Settings > Privacy & Security and choose **Open Anyway**.
 
 ## Turn off DisplayLink Manager's own launch at login
 

@@ -1,0 +1,23 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build
+        run: scripts/build-release.sh "${GITHUB_REF_NAME#v}"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd build/release && shasum -a 256 DockSentry-*.zip > "DockSentry-$GITHUB_REF_NAME.sha256")
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "DockSentry ${GITHUB_REF_NAME#v}" \
+            --notes-file .github/release-notes.md build/release/DockSentry-*.zip build/release/DockSentry-*.sha256
